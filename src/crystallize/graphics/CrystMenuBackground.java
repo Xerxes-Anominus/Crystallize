@@ -32,7 +32,7 @@ public class CrystMenuBackground extends Element {
 
     private void create() {
         MenuConfig cfg = MenuConfig.pick(setups);
-        Log.info("[Crystallize] menu render: @", cfg.name);
+        MenuConfig.info("[Crystallize] menu render: @", cfg.name);
         renderer = new CrystMenuRenderer(cfg);
         renderedAt = Time.millis();
         phase = Phase.opening;

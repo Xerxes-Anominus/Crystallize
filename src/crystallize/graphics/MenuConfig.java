@@ -20,6 +20,17 @@ import mindustry.world.blocks.environment.OverlayFloor;
 public class MenuConfig {
     public static final String MOD_NAME = "crystallize";
     public static final String PATH = "menu/menu.hjson";
+
+    /** Bật/tắt log trạng thái (info/debug). Đọc từ "printLog" ở gốc menu.hjson. Warn/error luôn được in. */
+    public static boolean printLog = false;
+
+    public static void info(String text, Object... args) {
+        if(printLog) Log.info(text, args);
+    }
+
+    public static void debug(String text, Object... args) {
+        if(printLog) Log.debug(text, args);
+    }
     
     public String name = "setup";
     public float weight = 1f;
@@ -29,6 +40,25 @@ public class MenuConfig {
     public final Seq<Block[]> primary = new Seq<>();
     public final Seq<Block[]> secondary = new Seq<>();
     public final Seq<Block> ores = new Seq<>();
+    public float wallDarkness = 0.75f;
+    public final Seq<Pool> pools = new Seq<>();
+    public final Seq<Decor> decor = new Seq<>();
+    private boolean decorGiven;
+    
+    public static class Pool {
+        public Block floor, shore;
+        public float threshold = 0.72f, shoreWidth = 0.05f, scale = 24f;
+        public boolean carve = true;
+    }
+    
+    public static class Decor {
+        public Block block;
+        public float chance = 0.01f;
+        public float cluster = 0.5f;
+        public float scale = 14f;
+        public boolean liquid = false;
+        public final Seq<Block> floors = new Seq<>();
+    }
     
     public boolean battle = true;
     public float spawnInterval = 1.5f;
@@ -54,6 +84,9 @@ public class MenuConfig {
         } catch(Throwable t) {
             Log.err("[Crystallize] read error " + PATH + ", normal config used.", t);
         }
+
+        printLog = false;
+        if(root != null && root.isObject()) printLog = bool(root, "printLog", false);
 
         MenuConfig logo = new MenuConfig();
         Seq<Jval> setupJson = new Seq<>();
@@ -103,6 +136,9 @@ public class MenuConfig {
     private void readBackground(Jval j) {
         if(j == null || !j.isObject()) return;
         darkness = num(j, "darkness", darkness);
+        wallDarkness = num(j, "wallDarkness", wallDarkness);
+        readPools(j.get("pools"));
+        readDecor(j.get("decor"));
         readPairs(j.get("primary"), primary);
         readPairs(j.get("secondary"), secondary);
         if(j.get("ores") != null && j.get("ores").isArray()) {
@@ -112,6 +148,71 @@ public class MenuConfig {
                 else warnMissing("ore", v.asString());
             }
         }
+    }
+
+    private void readPools(Jval arr) {
+        if(arr == null || !arr.isArray()) return;
+        for(Jval v : arr.asArray()) {
+            if(!v.isObject()) continue;
+            Block f = find(ContentType.block, str(v, "floor"));
+            if(!(f instanceof Floor)) {
+                warnMissing("pool floor", String.valueOf(str(v, "floor")));
+                continue;
+            }
+            Pool p = new Pool();
+            p.floor = f;
+            Block sh = find(ContentType.block, str(v, "shore"));
+            if(sh instanceof Floor) p.shore = sh;
+            p.threshold = num(v, "threshold", p.threshold);
+            p.shoreWidth = num(v, "shoreWidth", p.shoreWidth);
+            p.scale = Math.max(2f, num(v, "scale", p.scale));
+            p.carve = bool(v, "carve", p.carve);
+            pools.add(p);
+        }
+    }
+
+    private void readDecor(Jval arr) {
+        if(arr == null || !arr.isArray()) return;
+        decorGiven = true;
+        for(Jval v : arr.asArray()) {
+            if(!v.isObject()) continue;
+            Block b = find(ContentType.block, str(v, "block"));
+            if(b == null || b.size != 1) {
+                warnMissing("decor block (1x1)", String.valueOf(str(v, "block")));
+                continue;
+            }
+            Decor d = new Decor();
+            d.block = b;
+            d.chance = num(v, "chance", d.chance);
+            d.cluster = num(v, "cluster", d.cluster);
+            d.scale = Math.max(2f, num(v, "scale", d.scale));
+            d.liquid = bool(v, "liquid", d.liquid);
+            Jval fl = v.get("floors");
+            if(fl != null && fl.isArray()) {
+                for(Jval f : fl.asArray()) {
+                    Block fb = find(ContentType.block, f.asString());
+                    if(fb instanceof Floor) d.floors.add(fb);
+                    else warnMissing("decor floor", f.asString());
+                }
+            }
+            decor.add(d);
+        }
+    }
+
+    private static void addDefaultDecor(Seq<Decor> out, String name, float chance, float cluster, float scale) {
+        Block b = find(ContentType.block, name);
+        if(b == null || b.size != 1) return;
+        Decor d = new Decor();
+        d.block = b;
+        d.chance = chance;
+        d.cluster = cluster;
+        d.scale = scale;
+        out.add(d);
+    }
+
+    private static String str(Jval j, String key) {
+        Jval v = j.get(key);
+        return v != null && v.isString() ? v.asString() : null;
     }
 
     private void readBattle(Jval j) {
@@ -178,10 +279,17 @@ public class MenuConfig {
     }
 
     private static Team team(Jval v, Team def) {
-        if(v == null || !v.isString()) return def;
-        String n = v.asString();
-        for(Team t : Team.all) if(t != null && t.name.equals(n)) return t;
-        return def;
+        if(v == null) return def;
+        if(!v.isNumber()) {
+            Log.warn("[Crystallize] menu.hjson: team must be a numeric id (0-255), got @, using default.", v.toString());
+            return def;
+        }
+        int id = v.asInt();
+        if(id < 0 || id >= Team.all.length) {
+            Log.warn("[Crystallize] menu.hjson: team id @ out of range (0-@), using default.", id, Team.all.length - 1);
+            return def;
+        }
+        return Team.get(id);
     }
 
     @SuppressWarnings("unchecked")
@@ -200,6 +308,12 @@ public class MenuConfig {
             secondary.add(new Block[]{Blocks.basalt, Blocks.duneWall}, new Block[]{Blocks.stone, Blocks.stoneWall});
         }
         if(ores.isEmpty()) ores.add(Blocks.oreCopper, Blocks.oreLead);
+        if(!decorGiven && decor.isEmpty()) {
+            addDefaultDecor(decor, "boulder", 0.012f, 0.6f, 14f);
+            addDefaultDecor(decor, "white-tree-dead", 0.006f, 1f, 18f);
+            addDefaultDecor(decor, "crystal-cluster", 0.005f, 1f, 16f);
+        }
+        wallDarkness = Math.max(0f, Math.min(wallDarkness, 1f));
         if(unitsA.isEmpty()) unitsA.add(UnitTypes.dagger, UnitTypes.mace);
         if(unitsB.isEmpty()) unitsB.add(UnitTypes.dagger, UnitTypes.mace);
         if(logoColors.size < 2) {
