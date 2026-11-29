@@ -34,30 +34,50 @@ public class CrystMenu {
 
         Events.on(ClientLoadEvent.class, e -> {
             cfg = MenuConfig.load();
-
-            Group menu = findMenuGroup();
-            if(menu == null) {
-                Log.warn("[Crystallize] menu groups not found.");
-                return;
-            }
-
-            try {
-                applyBackground(menu);
-            } catch(Throwable t) {
-                Log.err("[Crystallize] can not changed menu background", t);
-            }
-            try {
-                applyLogo(menu);
-            } catch(Throwable t) {
-                Log.err("[Crystallize] can not changed menu logo.", t);
-            }
+            findMenuGroupWhenReady(0);
         });
     }
 
-    private static Group findMenuGroup() {
-        for(Element child : Vars.ui.menuGroup.getChildren()) {
-            if(child instanceof Group g && g.find("menu container") != null) return g;
+    private static void findMenuGroupWhenReady(int attempt) {
+        Group menu = findMenuGroup();
+
+        if(menu == null) {
+            if(attempt < 300) {
+                Time.run(1f, () -> findMenuGroupWhenReady(attempt + 1));
+            } else {
+                Log.warn("[Crystallize] menu groups not found after waiting for the menu UI.");
+            }
+            return;
         }
+
+        try {
+            applyBackground(menu);
+        } catch(Throwable t) {
+            Log.err("[Crystallize] cannot change menu background.", t);
+        }
+
+        try {
+            applyLogo(menu);
+        } catch(Throwable t) {
+            Log.err("[Crystallize] cannot change menu logo.", t);
+        }
+    }
+
+    private static Group findMenuGroup() {
+        if(Vars.ui == null || Vars.ui.menuGroup == null) return null;
+        return findMenuGroup(Vars.ui.menuGroup);
+    }
+
+    private static Group findMenuGroup(Group parent) {
+        for(Element child : parent.getChildren()) {
+            if(!(child instanceof Group group)) continue;
+
+            if(group.find("menu container") != null) return group;
+
+            Group found = findMenuGroup(group);
+            if(found != null) return found;
+        }
+
         return null;
     }
     
