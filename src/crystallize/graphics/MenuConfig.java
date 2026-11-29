@@ -2,6 +2,7 @@ package crystallize.graphics;
 
 import arc.files.Fi;
 import arc.graphics.Color;
+import arc.math.Mathf;
 import arc.struct.Seq;
 import arc.util.Log;
 import arc.util.serialization.Jval;
@@ -20,6 +21,9 @@ public class MenuConfig {
     public static final String MOD_NAME = "crystallize";
     public static final String PATH = "menu/menu.hjson";
     
+    public String name = "setup";
+    public float weight = 1f;
+
     public float darkness = 0.3f;
     
     public final Seq<Block[]> primary = new Seq<>();
@@ -27,11 +31,8 @@ public class MenuConfig {
     public final Seq<Block> ores = new Seq<>();
     
     public boolean battle = true;
-    public int lanes = 2;
-    public float laneWidth = 5f;
-    public Floor roadFloor = null;
-    public float spawnInterval = 3f;
-    public int maxPerSide = 4;
+    public float spawnInterval = 1.5f;
+    public int maxPerSide = 10;
     public float hpScale = 1f, damageScale = 1f, speedScale = 1f;
     public float maxRange = 110f;
     public Team teamA = Team.sharded, teamB = Team.crux;
@@ -41,10 +42,10 @@ public class MenuConfig {
     public float logoScale = 0.36f;
     public float logoSpeed = 0.15f;
     public float logoSpan = 1f;
+    public float logoAngle = 0f;
     public final Seq<Color> logoColors = new Seq<>();
-
-    public static MenuConfig load() {
-        MenuConfig c = new MenuConfig();
+    
+    public static Seq<MenuConfig> loadAll() {
         Jval root = null;
         try {
             Fi file = Vars.tree.get(PATH);
@@ -54,15 +55,50 @@ public class MenuConfig {
             Log.err("[Crystallize] read error " + PATH + ", normal config used.", t);
         }
 
+        MenuConfig logo = new MenuConfig();
+        Seq<Jval> setupJson = new Seq<>();
         if(root != null && root.isObject()) {
-            try { c.readBackground(root.get("background")); } catch(Throwable t) { Log.err("[Crystallize] menu.hjson: background error.", t); }
-            try { c.readBattle(root.get("battle")); } catch(Throwable t) { Log.err("[Crystallize] menu.hjson: battle error.", t); }
-            try { c.readLogo(root.get("logo")); } catch(Throwable t) { Log.err("[Crystallize] menu.hjson: logo error.", t); }
+            try { logo.readLogo(root.get("logo")); } catch(Throwable t) { Log.err("[Crystallize] menu.hjson: logo error.", t); }
+
+            Jval list = root.get("setups");
+            if(list != null && list.isArray()) {
+                for(Jval v : list.asArray()) if(v.isObject()) setupJson.add(v);
+            }
+            if(setupJson.isEmpty()) setupJson.add(root);
         }
-        c.applyFallbacks();
-        return c;
+        if(setupJson.isEmpty()) setupJson.add(Jval.newObject());
+
+        Seq<MenuConfig> out = new Seq<>();
+        int index = 0;
+        for(Jval j : setupJson) {
+            MenuConfig c = new MenuConfig();
+            index++;
+            c.name = j.has("name") && j.get("name").isString() ? j.get("name").asString() : "setup " + index;
+            c.weight = Math.max(0f, num(j, "weight", 1f));
+            try { c.readBackground(j.get("background")); } catch(Throwable t) { Log.err("[Crystallize] menu.hjson: background error in " + c.name, t); }
+            try { c.readBattle(j.get("battle")); } catch(Throwable t) { Log.err("[Crystallize] menu.hjson: battle error in " + c.name, t); }
+            c.logoScale = logo.logoScale;
+            c.logoSpeed = logo.logoSpeed;
+            c.logoSpan = logo.logoSpan;
+            c.logoAngle = logo.logoAngle;
+            c.logoColors.set(logo.logoColors);
+            c.applyFallbacks();
+            out.add(c);
+        }
+        return out;
     }
     
+    public static MenuConfig pick(Seq<MenuConfig> all) {
+        float total = 0f;
+        for(MenuConfig c : all) total += c.weight;
+        if(total <= 0f) return all.random();
+        float r = Mathf.random(total);
+        for(MenuConfig c : all) {
+            r -= c.weight;
+            if(r <= 0f) return c;
+        }
+        return all.peek();
+    }
 
     private void readBackground(Jval j) {
         if(j == null || !j.isObject()) return;
@@ -81,21 +117,12 @@ public class MenuConfig {
     private void readBattle(Jval j) {
         if(j == null || !j.isObject()) return;
         battle = bool(j, "enabled", battle);
-        lanes = (int)num(j, "lanes", lanes);
-        laneWidth = num(j, "laneWidth", laneWidth);
         spawnInterval = num(j, "spawnInterval", spawnInterval);
         maxPerSide = (int)num(j, "maxPerSide", maxPerSide);
         hpScale = num(j, "hpScale", hpScale);
         damageScale = num(j, "damageScale", damageScale);
         speedScale = num(j, "speedScale", speedScale);
         maxRange = num(j, "maxRange", maxRange);
-
-        Jval road = j.get("road");
-        if(road != null && road.isString()) {
-            Block b = find(ContentType.block, road.asString());
-            if(b instanceof Floor f) roadFloor = f;
-            else warnMissing("road", road.asString());
-        }
 
         Jval a = j.get("teamA"), b = j.get("teamB");
         if(a != null && a.isObject()) { teamA = team(a.get("team"), teamA); readUnits(a.get("units"), unitsA); }
@@ -107,6 +134,7 @@ public class MenuConfig {
         logoScale = num(j, "scale", logoScale);
         logoSpeed = num(j, "speed", logoSpeed);
         logoSpan = num(j, "span", logoSpan);
+        logoAngle = num(j, "angle", logoAngle);
         if(j.get("colors") != null && j.get("colors").isArray()) {
             for(Jval v : j.get("colors").asArray()) {
                 try { logoColors.add(Color.valueOf(v.asString())); }
@@ -178,8 +206,6 @@ public class MenuConfig {
             logoColors.clear();
             for(String h : new String[]{"9B59D0", "FF69B4", "5BC8FF"}) logoColors.add(Color.valueOf(h));
         }
-        lanes = Math.max(1, Math.min(lanes, 4));
-        maxPerSide = Math.max(1, Math.min(maxPerSide, 12));
-        laneWidth = Math.max(3f, laneWidth);
+        maxPerSide = Math.max(1, Math.min(maxPerSide, 40));
     }
 }

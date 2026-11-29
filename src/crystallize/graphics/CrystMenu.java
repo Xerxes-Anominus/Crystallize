@@ -10,6 +10,7 @@ import arc.graphics.g2d.Draw;
 import arc.graphics.g2d.TextureAtlas.AtlasRegion;
 import arc.graphics.g2d.TextureRegion;
 import arc.math.Mathf;
+import arc.struct.Seq;
 import arc.scene.Element;
 import arc.scene.Group;
 import arc.scene.event.Touchable;
@@ -28,12 +29,14 @@ public class CrystMenu {
     private static final int SLICES = 96;
 
     private static MenuConfig cfg;
+    private static Seq<MenuConfig> setups;
 
     public static void init() {
         if(Vars.headless) return;
 
         Events.on(ClientLoadEvent.class, e -> {
-            cfg = MenuConfig.load();
+            setups = MenuConfig.loadAll();
+            cfg = setups.first();
             findMenuGroupWhenReady(0);
         });
     }
@@ -92,13 +95,7 @@ public class CrystMenu {
         if(menu.getChildren().size < 2) return;
         Element vanilla = menu.getChildren().first();
 
-        CrystMenuRenderer renderer = new CrystMenuRenderer(cfg);
-        Element bg = new Element() {
-            @Override
-            public void draw() {
-                renderer.render();
-            }
-        };
+        Element bg = new CrystMenuBackground(setups);
         bg.touchable = Touchable.disabled;
         bg.setFillParent(true);
 
@@ -134,6 +131,7 @@ public class CrystMenu {
         hidden.height = baseTex.height;
         hidden.scale = cfg.logoScale;
 
+        final float[] quad = new float[24];
         Element logo = new Element() {
             @Override
             public void draw() {
@@ -151,11 +149,28 @@ public class CrystMenu {
                 
                 float phase = Time.time * cfg.logoSpeed / 60f;
                 float sw = logow / SLICES;
-                float left = fx - logow / 2f;
+                float left = fx - logow / 2f, bottom = fy - logoh / 2f;
+                float cos = Mathf.cosDeg(cfg.logoAngle), sin = Mathf.sinDeg(cfg.logoAngle);
+                float mix = Color.clearFloatBits;
+                
                 for(int i = 0; i < SLICES; i++) {
-                    float u = (i + 0.5f) / SLICES;
-                    Draw.color(gradient(u * cfg.logoSpan - phase));
-                    Draw.rect(slices[i], left + sw * i + sw / 2f, fy, sw + 1f, logoh);
+                    TextureRegion r = slices[i];
+                    float x0 = left + sw * i, x1 = x0 + sw + 1f, y0 = bottom, y1 = bottom + logoh;
+                    int o = 0;
+                    for(int k = 0; k < 4; k++) {
+                        float px = (k == 0 || k == 1) ? x0 : x1;
+                        float py = (k == 0 || k == 3) ? y0 : y1;
+                        float t = (((px - fx) * cos + (py - fy) * sin) / logow + 0.5f) * cfg.logoSpan - phase;
+                        float u = (k == 0 || k == 1) ? r.u : r.u2;
+                        float v = (k == 0 || k == 3) ? r.v2 : r.v;
+                        quad[o++] = px;
+                        quad[o++] = py;
+                        quad[o++] = gradient(t).toFloatBits();
+                        quad[o++] = u;
+                        quad[o++] = v;
+                        quad[o++] = mix;
+                    }
+                    Draw.vert(maskTex, quad, 0, quad.length);
                 }
                 Draw.color();
             }
