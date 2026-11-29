@@ -53,10 +53,10 @@ public class CrystPlanets {
             Color.valueOf("ffbfff")
             ),
             
-            makeRing(this, 650,
+            makeRing(this, 2500,
             BELT_CENTER + BELT_ORBIT_OFFSET - BELT_HALF_WIDTH,
             BELT_CENTER + BELT_ORBIT_OFFSET + BELT_HALF_WIDTH,
-            0.4f, 0.03f, 0.12f, 0f, 9001,
+            0.4f, 0.05f, 0.15f, 0f, 9001,
             "6e6660", "8a7f74", "4f4a46", "a09284", "5b3f35")
             );
         }};
@@ -201,7 +201,7 @@ public class CrystPlanets {
             new NoiseMesh(this, 211, 5, Color.valueOf("a8744a"), 2.21f, 3, 0.8f, 0.9f, 0.4f),
             new NoiseMesh(this, 223, 5, Color.valueOf("e8d4b0"), 2.22f, 2, 0.95f, 0.5f, 0.35f),
             
-            makeRing(this, 560, 3.0f, 4.6f, 0.03f, 0.015f, 0.05f, 20f, 7001,
+            makeRing(this, 900, 3.0f, 4.6f, 0.04f, 0.012f, 0.05f, 20f, 7001,
             "e8d4b0", "d9c7a0", "b89a70", "f5e6c8", "8a6a4a")
             );
 
