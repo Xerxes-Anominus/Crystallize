@@ -7,12 +7,8 @@ import arc.struct.Seq;
 import arc.util.Log;
 import arc.util.serialization.Jval;
 import mindustry.Vars;
-import mindustry.content.Blocks;
-import mindustry.content.UnitTypes;
 import mindustry.ctype.Content;
 import mindustry.ctype.ContentType;
-import mindustry.game.Team;
-import mindustry.type.UnitType;
 import mindustry.world.Block;
 import mindustry.world.blocks.environment.Floor;
 import mindustry.world.blocks.environment.OverlayFloor;
@@ -20,8 +16,7 @@ import mindustry.world.blocks.environment.OverlayFloor;
 public class MenuConfig {
     public static final String MOD_NAME = "crystallize";
     public static final String PATH = "menu/menu.hjson";
-
-    /** Bật/tắt log trạng thái (info/debug). Đọc từ "printLog" ở gốc menu.hjson. Warn/error luôn được in. */
+    
     public static boolean printLog = false;
 
     public static void info(String text, Object... args) {
@@ -32,43 +27,38 @@ public class MenuConfig {
         if(printLog) Log.debug(text, args);
     }
     
-    public String name = "setup";
-    public float weight = 1f;
+    public String name = "";
+    public float weight = 0f;
 
-    public float darkness = 0.3f;
+    public float darkness = 0f;
     
     public final Seq<Block[]> primary = new Seq<>();
     public final Seq<Block[]> secondary = new Seq<>();
     public final Seq<Block> ores = new Seq<>();
-    public float wallDarkness = 0.75f;
+    public float wallDarkness = 0f;
     public final Seq<Pool> pools = new Seq<>();
     public final Seq<Decor> decor = new Seq<>();
-    private boolean decorGiven;
+    public final Seq<CrystMenuWeather.Spec> weather = new Seq<>();
     
     public static class Pool {
         public Block floor, shore;
-        public float threshold = 0.72f, shoreWidth = 0.05f, scale = 24f;
-        public boolean carve = true;
+        public float threshold = 1f, shoreWidth = 0f, scale = 0f;
+        public boolean carve = false;
     }
     
     public static class Decor {
         public Block block;
-        public float chance = 0.01f;
-        public float cluster = 0.5f;
-        public float scale = 14f;
+        public float chance = 0f;
+        public float cluster = 0f;
+        public float scale = 0f;
         public boolean liquid = false;
         public final Seq<Block> floors = new Seq<>();
     }
     
-    public boolean battle = true;
-    public float spawnInterval = 1.5f;
-    public int maxPerSide = 10;
-    public float hpScale = 1f, damageScale = 1f, speedScale = 1f;
-    public float maxRange = 110f;
-    public Team teamA = Team.sharded, teamB = Team.crux;
-    public final Seq<UnitType> unitsA = new Seq<>();
-    public final Seq<UnitType> unitsB = new Seq<>();
-    
+    public boolean hasTerrain() {
+        return !primary.isEmpty() || !secondary.isEmpty();
+    }
+
     public float logoScale = 0.36f;
     public float logoSpeed = 0.15f;
     public float logoSpan = 1f;
@@ -88,6 +78,10 @@ public class MenuConfig {
         printLog = false;
         if(root != null && root.isObject()) printLog = bool(root, "printLog", false);
 
+        if(root != null && root.isObject()) {
+            try { CrystMenuWeather.loadDefinitions(root.get("weathers")); } catch(Throwable t) { Log.err("[Crystallize] menu.hjson: weathers error.", t); }
+        }
+
         MenuConfig logo = new MenuConfig();
         Seq<Jval> setupJson = new Seq<>();
         if(root != null && root.isObject()) {
@@ -102,14 +96,11 @@ public class MenuConfig {
         if(setupJson.isEmpty()) setupJson.add(Jval.newObject());
 
         Seq<MenuConfig> out = new Seq<>();
-        int index = 0;
         for(Jval j : setupJson) {
             MenuConfig c = new MenuConfig();
-            index++;
-            c.name = j.has("name") && j.get("name").isString() ? j.get("name").asString() : "setup " + index;
-            c.weight = Math.max(0f, num(j, "weight", 1f));
+            c.name = j.has("name") && j.get("name").isString() ? j.get("name").asString() : "";
+            c.weight = Math.max(0f, num(j, "weight", 0f));
             try { c.readBackground(j.get("background")); } catch(Throwable t) { Log.err("[Crystallize] menu.hjson: background error in " + c.name, t); }
-            try { c.readBattle(j.get("battle")); } catch(Throwable t) { Log.err("[Crystallize] menu.hjson: battle error in " + c.name, t); }
             c.logoScale = logo.logoScale;
             c.logoSpeed = logo.logoSpeed;
             c.logoSpan = logo.logoSpan;
@@ -139,6 +130,7 @@ public class MenuConfig {
         wallDarkness = num(j, "wallDarkness", wallDarkness);
         readPools(j.get("pools"));
         readDecor(j.get("decor"));
+        readWeather(j.get("weather"));
         readPairs(j.get("primary"), primary);
         readPairs(j.get("secondary"), secondary);
         if(j.get("ores") != null && j.get("ores").isArray()) {
@@ -171,9 +163,16 @@ public class MenuConfig {
         }
     }
 
+    private void readWeather(Jval arr) {
+        if(arr == null || !arr.isArray()) return;
+        for(Jval v : arr.asArray()) {
+            CrystMenuWeather.Spec spec = CrystMenuWeather.readSpec(v);
+            if(spec != null) weather.add(spec);
+        }
+    }
+
     private void readDecor(Jval arr) {
         if(arr == null || !arr.isArray()) return;
-        decorGiven = true;
         for(Jval v : arr.asArray()) {
             if(!v.isObject()) continue;
             Block b = find(ContentType.block, str(v, "block"));
@@ -199,35 +198,9 @@ public class MenuConfig {
         }
     }
 
-    private static void addDefaultDecor(Seq<Decor> out, String name, float chance, float cluster, float scale) {
-        Block b = find(ContentType.block, name);
-        if(b == null || b.size != 1) return;
-        Decor d = new Decor();
-        d.block = b;
-        d.chance = chance;
-        d.cluster = cluster;
-        d.scale = scale;
-        out.add(d);
-    }
-
     private static String str(Jval j, String key) {
         Jval v = j.get(key);
         return v != null && v.isString() ? v.asString() : null;
-    }
-
-    private void readBattle(Jval j) {
-        if(j == null || !j.isObject()) return;
-        battle = bool(j, "enabled", battle);
-        spawnInterval = num(j, "spawnInterval", spawnInterval);
-        maxPerSide = (int)num(j, "maxPerSide", maxPerSide);
-        hpScale = num(j, "hpScale", hpScale);
-        damageScale = num(j, "damageScale", damageScale);
-        speedScale = num(j, "speedScale", speedScale);
-        maxRange = num(j, "maxRange", maxRange);
-
-        Jval a = j.get("teamA"), b = j.get("teamB");
-        if(a != null && a.isObject()) { teamA = team(a.get("team"), teamA); readUnits(a.get("units"), unitsA); }
-        if(b != null && b.isObject()) { teamB = team(b.get("team"), teamB); readUnits(b.get("units"), unitsB); }
     }
 
     private void readLogo(Jval j) {
@@ -255,15 +228,6 @@ public class MenuConfig {
         }
     }
 
-    private void readUnits(Jval arr, Seq<UnitType> out) {
-        if(arr == null || !arr.isArray()) return;
-        for(Jval v : arr.asArray()) {
-            Content u = find(ContentType.unit, v.asString());
-            if(u instanceof UnitType t) out.add(t);
-            else warnMissing("unit", v.asString());
-        }
-    }
-
     private static void warnMissing(String kind, String name) {
         Log.warn("[Crystallize] menu.hjson: not found @ '@', skipped.", kind, name);
     }
@@ -278,20 +242,6 @@ public class MenuConfig {
         return v != null && v.isBoolean() ? v.asBool() : def;
     }
 
-    private static Team team(Jval v, Team def) {
-        if(v == null) return def;
-        if(!v.isNumber()) {
-            Log.warn("[Crystallize] menu.hjson: team must be a numeric id (0-255), got @, using default.", v.toString());
-            return def;
-        }
-        int id = v.asInt();
-        if(id < 0 || id >= Team.all.length) {
-            Log.warn("[Crystallize] menu.hjson: team id @ out of range (0-@), using default.", id, Team.all.length - 1);
-            return def;
-        }
-        return Team.get(id);
-    }
-
     @SuppressWarnings("unchecked")
     public static <T extends Content> T find(ContentType type, String name) {
         if(name == null) return null;
@@ -301,25 +251,10 @@ public class MenuConfig {
     }
 
     private void applyFallbacks() {
-        if(primary.isEmpty()) {
-            primary.add(new Block[]{Blocks.sand, Blocks.sandWall}, new Block[]{Blocks.shale, Blocks.shaleWall}, new Block[]{Blocks.dacite, Blocks.daciteWall});
-        }
-        if(secondary.isEmpty()) {
-            secondary.add(new Block[]{Blocks.basalt, Blocks.duneWall}, new Block[]{Blocks.stone, Blocks.stoneWall});
-        }
-        if(ores.isEmpty()) ores.add(Blocks.oreCopper, Blocks.oreLead);
-        if(!decorGiven && decor.isEmpty()) {
-            addDefaultDecor(decor, "boulder", 0.012f, 0.6f, 14f);
-            addDefaultDecor(decor, "white-tree-dead", 0.006f, 1f, 18f);
-            addDefaultDecor(decor, "crystal-cluster", 0.005f, 1f, 16f);
-        }
         wallDarkness = Math.max(0f, Math.min(wallDarkness, 1f));
-        if(unitsA.isEmpty()) unitsA.add(UnitTypes.dagger, UnitTypes.mace);
-        if(unitsB.isEmpty()) unitsB.add(UnitTypes.dagger, UnitTypes.mace);
         if(logoColors.size < 2) {
             logoColors.clear();
             for(String h : new String[]{"9B59D0", "FF69B4", "5BC8FF"}) logoColors.add(Color.valueOf(h));
         }
-        maxPerSide = Math.max(1, Math.min(maxPerSide, 40));
     }
 }

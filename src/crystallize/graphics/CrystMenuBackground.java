@@ -32,15 +32,35 @@ public class CrystMenuBackground extends Element {
 
     private void create() {
         MenuConfig cfg = MenuConfig.pick(setups);
+        renderedAt = Time.millis();
+        time = 0f;
+
+        if(!cfg.hasTerrain()) {
+            MenuConfig.info("[Crystallize] menu render: @ has no floor/wall, background not rendered.", cfg.name);
+            renderer = null;
+            phase = Phase.idle;
+            return;
+        }
+
         MenuConfig.info("[Crystallize] menu render: @", cfg.name);
         renderer = new CrystMenuRenderer(cfg);
-        renderedAt = Time.millis();
         phase = Phase.opening;
-        time = 0f;
     }
 
     @Override
     public void draw() {
+        if(renderer == null) {
+            if(Time.timeSinceMillis(renderedAt) >= RERENDER_SECONDS * 1000f) {
+                try {
+                    create();
+                } catch(Throwable t) {
+                    Log.err("[Crystallize] cannot re-render menu.", t);
+                    renderedAt = Time.millis();
+                }
+            }
+            return;
+        }
+
         float dt = Math.min(Core.graphics.getDeltaTime(), 0.1f);
         float open = 1f;
 
@@ -72,6 +92,8 @@ public class CrystMenuBackground extends Element {
                 }
             }
         }
+
+        if(renderer == null) return;
 
         renderer.render();
         if(open < 1f) drawIris(open);
