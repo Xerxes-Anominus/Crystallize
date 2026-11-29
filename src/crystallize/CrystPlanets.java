@@ -21,9 +21,9 @@ public class CrystPlanets {
     public static Planet
     norus, redan, folust, arpun, virelith, zenda, benaut, sequo;
     
-    private static final float BELT_CENTER = 50f;
+    private static final float BELT_CENTER = 49f;
     private static final float BELT_ORBIT_OFFSET = 0f;
-    private static final float BELT_HALF_WIDTH = 2.5f;
+    private static final float BELT_HALF_WIDTH = 2f;
 
     public static void load() {
         norus = new Planet("norus", null, 8f) {{
@@ -32,6 +32,7 @@ public class CrystPlanets {
             alwaysUnlocked = true;
             accessible = false;
             orbitRadius = 10000;
+            
             updateLighting = false;
 
             solarSystem = this;
@@ -55,7 +56,7 @@ public class CrystPlanets {
             makeRing(this, 650,
             BELT_CENTER + BELT_ORBIT_OFFSET - BELT_HALF_WIDTH,
             BELT_CENTER + BELT_ORBIT_OFFSET + BELT_HALF_WIDTH,
-            0.5f, 0.04f, 0.32f, 0f, 9001,
+            0.4f, 0.03f, 0.12f, 0f, 9001,
             "6e6660", "8a7f74", "4f4a46", "a09284", "5b3f35")
             );
         }};
@@ -115,7 +116,7 @@ public class CrystPlanets {
             atmosphereRadOut = 0.25f;
         }};
         
-        makeMoon("pyrel", "Pyrel", arpun, 0.18f, 2.2f, "5a4a48", "8a3a2a", 140);
+        makeMoon("pyrel", "Pyrel", arpun, 0.18f, 1.8f, "5a4a48", "8a3a2a", 140);
         
         virelith = new Planet("virelith", norus, 0.95f, 3) {{
             generator = new PlanetGenerator() {};
@@ -175,7 +176,7 @@ public class CrystPlanets {
             localizedName = "Zenda";
             alwaysUnlocked = false;
             accessible = false;
-            orbitRadius = 9;
+            orbitRadius = 3.5f;
             solarSystem = norus;
 
             meshLoader = () -> new MultiMesh(
@@ -199,8 +200,8 @@ public class CrystPlanets {
             new NoiseMesh(this, 201, 5, Color.valueOf("c9a27a"), 2.2f, 2, 0.9f, 0.6f, 0.5f),
             new NoiseMesh(this, 211, 5, Color.valueOf("a8744a"), 2.21f, 3, 0.8f, 0.9f, 0.4f),
             new NoiseMesh(this, 223, 5, Color.valueOf("e8d4b0"), 2.22f, 2, 0.95f, 0.5f, 0.35f),
-         
-            makeRing(this, 560, 3.0f, 4.6f, 0.03f, 0.02f, 0.12f, 20f, 7001,
+            
+            makeRing(this, 560, 3.0f, 4.6f, 0.03f, 0.015f, 0.05f, 20f, 7001,
             "e8d4b0", "d9c7a0", "b89a70", "f5e6c8", "8a6a4a")
             );
 
@@ -270,6 +271,7 @@ public class CrystPlanets {
         blue, purple, 3, 0.6f, 1.2f, 0.42f));
 
         float domeRadius = 0.69f;
+        
         float domeDist = p.radius - 0.9f * domeRadius;
         int spots = 8;
 
@@ -286,6 +288,8 @@ public class CrystPlanets {
 
         return new MultiMesh(meshes.toArray(GenericMesh.class));
     }
+    
+    private static final float ROCK_BUMP = 4f;
     
     private static GenericMesh makeRing(Planet host, int count, float inner, float outer, float thickness,
                                         float minSize, float maxSize, float tilt, int noiseSeed, String... palette) {
@@ -310,7 +314,7 @@ public class CrystPlanets {
             float size = minSize + (maxSize - minSize) * t * t * t;
 
             meshes.add(new MatMesh(
-            new NoiseMesh(host, noiseSeed + i + 1, 1, size, 2, 0.6f, 0.38f, 20f,
+            new NoiseMesh(host, noiseSeed + i + 1, 1, size, 2, 0.6f, 0.38f, ROCK_BUMP,
             c1, c2, 3, 0.6f, 0.38f, 0.5f),
             new Mat3D().setToTranslation(Tmp.v31.set(x, ty, tz))
             ));
