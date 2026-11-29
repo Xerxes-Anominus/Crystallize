@@ -1,0 +1,150 @@
+package crystallize.graphics;
+
+import arc.Core;
+import arc.Events;
+import arc.graphics.Color;
+import arc.graphics.Pixmap;
+import arc.graphics.Texture;
+import arc.graphics.Texture.TextureFilter;
+import arc.graphics.g2d.Draw;
+import arc.graphics.g2d.TextureAtlas.AtlasRegion;
+import arc.graphics.g2d.TextureRegion;
+import arc.math.Mathf;
+import arc.scene.Element;
+import arc.scene.Group;
+import arc.scene.event.Touchable;
+import arc.scene.ui.layout.Scl;
+import arc.util.Disposable;
+import arc.util.Log;
+import arc.util.Reflect;
+import arc.util.Time;
+import arc.util.Tmp;
+import mindustry.Vars;
+import mindustry.game.EventType.ClientLoadEvent;
+
+public class CrystMenu {
+    private static final String LOGO_BASE = "menu/logo_base.png";
+    private static final String LOGO_MASK = "menu/logo_mask.png";
+    private static final int SLICES = 96;
+
+    private static MenuConfig cfg;
+
+    public static void init() {
+        if(Vars.headless) return;
+
+        Events.on(ClientLoadEvent.class, e -> {
+            cfg = MenuConfig.load();
+
+            Group menu = findMenuGroup();
+            if(menu == null) {
+                Log.warn("[Crystallize] menu groups not found.");
+                return;
+            }
+
+            try {
+                applyBackground(menu);
+            } catch(Throwable t) {
+                Log.err("[Crystallize] can not changed menu background", t);
+            }
+            try {
+                applyLogo(menu);
+            } catch(Throwable t) {
+                Log.err("[Crystallize] can not changed menu logo.", t);
+            }
+        });
+    }
+
+    private static Group findMenuGroup() {
+        for(Element child : Vars.ui.menuGroup.getChildren()) {
+            if(child instanceof Group g && g.find("menu container") != null) return g;
+        }
+        return null;
+    }
+    
+
+    private static void applyBackground(Group menu) {
+        if(menu.getChildren().size < 2) return;
+        Element vanilla = menu.getChildren().first();
+
+        CrystMenuRenderer renderer = new CrystMenuRenderer(cfg);
+        Element bg = new Element() {
+            @Override
+            public void draw() {
+                renderer.render();
+            }
+        };
+        bg.touchable = Touchable.disabled;
+        bg.setFillParent(true);
+
+        menu.removeChild(vanilla);
+        menu.addChildAt(0, bg);
+        
+        try {
+            Object old = Reflect.get(Vars.ui.menufrag, "renderer");
+            if(old instanceof Disposable d) d.dispose();
+        } catch(Throwable ignored) {
+        }
+    }
+
+    private static void applyLogo(Group menu) {
+        Texture baseTex = new Texture(Vars.tree.get(LOGO_BASE));
+        Texture maskTex = new Texture(Vars.tree.get(LOGO_MASK));
+        baseTex.setFilter(TextureFilter.linear);
+        maskTex.setFilter(TextureFilter.linear);
+
+        TextureRegion baseRegion = new TextureRegion(baseTex);
+        TextureRegion[] slices = new TextureRegion[SLICES];
+        for(int i = 0; i < SLICES; i++) {
+            int x0 = i * maskTex.width / SLICES, x1 = (i + 1) * maskTex.width / SLICES;
+            slices[i] = new TextureRegion(maskTex, x0, 0, x1 - x0, maskTex.height);
+        }
+        
+        Pixmap blank = new Pixmap(1, 1);
+        blank.fill(0);
+        Texture blankTex = new Texture(blank);
+        blank.dispose();
+        AtlasRegion hidden = Core.atlas.addRegion("logo", blankTex, 0, 0, 1, 1);
+        hidden.width = baseTex.width;
+        hidden.height = baseTex.height;
+        hidden.scale = cfg.logoScale;
+
+        Element logo = new Element() {
+            @Override
+            public void draw() {
+                float width = Core.graphics.getWidth(), height = Core.graphics.getHeight() - Core.scene.marginTop;
+                float scl = Scl.scl(1f) * cfg.logoScale;
+                float logow = Math.min(baseTex.width * scl, Core.graphics.getWidth() - Scl.scl(20f));
+                float logoh = logow * (float)baseTex.height / baseTex.width;
+
+                float fx = (int)(width / 2f);
+                float fy = (int)(height - 6 - logoh) + logoh / 2f - (Core.graphics.isPortrait() ? Scl.scl(30f) : 0f);
+                if(Core.settings.getBool("macnotch")) fy -= Scl.scl(Vars.macNotchHeight);
+                
+                Draw.color();
+                Draw.rect(baseRegion, fx, fy, logow, logoh);
+                
+                float phase = Time.time * cfg.logoSpeed / 60f;
+                float sw = logow / SLICES;
+                float left = fx - logow / 2f;
+                for(int i = 0; i < SLICES; i++) {
+                    float u = (i + 0.5f) / SLICES;
+                    Draw.color(gradient(u * cfg.logoSpan - phase));
+                    Draw.rect(slices[i], left + sw * i + sw / 2f, fy, sw + 1f, logoh);
+                }
+                Draw.color();
+            }
+        };
+        logo.touchable = Touchable.disabled;
+        logo.setFillParent(true);
+        menu.addChild(logo);
+    }
+    
+    private static Color gradient(float t) {
+        int n = cfg.logoColors.size;
+        t -= Mathf.floor(t);
+        float p = t * n;
+        int i = (int)p % n;
+        float f = p - (int)p;
+        return Tmp.c1.set(cfg.logoColors.get(i)).lerp(cfg.logoColors.get((i + 1) % n), f);
+    }
+}
