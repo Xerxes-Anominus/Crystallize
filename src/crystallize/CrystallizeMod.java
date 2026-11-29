@@ -3,6 +3,7 @@ package crystallize;
 import arc.Events;
 import crystallize.ai.MiteAI;
 import crystallize.ai.StealthAI;
+import crystallize.graphics.CrystMenu;
 import crystallize.graphics.CrystShaders;
 import crystallize.type.InfectEffect;
 import crystallize.type.unit.BurrowUnitType;
@@ -68,6 +69,7 @@ public class CrystallizeMod extends Mod {
     @Override
     public void init() {
         CrystShaders.init();
+        CrystMenu.init();
 
         Events.on(SectorCaptureEvent.class, event -> {
             if(Vars.state.isCampaign() && Vars.state.rules.planet == CrystPlanets.virelith) {
