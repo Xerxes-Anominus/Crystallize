@@ -71,11 +71,17 @@ public class CrystMenu {
     private static Group findMenuGroup(Group parent) {
         for(Element child : parent.getChildren()) {
             if(!(child instanceof Group group)) continue;
-
-            if(group.find("menu container") != null) return group;
+            
+            if(group.find("menu container") != null || group.find("buttons") != null) return group;
 
             Group found = findMenuGroup(group);
             if(found != null) return found;
+        }
+        
+        if(parent == Vars.ui.menuGroup) {
+            for(Element child : parent.getChildren()) {
+                if(child instanceof Group g && g.getChildren().size >= 2) return g;
+            }
         }
 
         return null;
