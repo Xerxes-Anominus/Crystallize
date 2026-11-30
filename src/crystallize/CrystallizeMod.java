@@ -2,18 +2,21 @@ package crystallize;
 
 import arc.Events;
 import crystallize.ai.MiteAI;
+import crystallize.ai.SegmentBodyAI;
 import crystallize.ai.StealthAI;
 import crystallize.graphics.CrystMenu;
 import crystallize.graphics.CrystShaders;
 import crystallize.type.InfectEffect;
 import crystallize.type.unit.BurrowUnitType;
 import crystallize.type.unit.MiteUnitType;
+import crystallize.type.unit.SegmentBodyType;
+import crystallize.type.unit.SegmentUnitType;
 import crystallize.type.unit.StealthUnitType;
 import crystallize.type.unit.XenoUnitType;
-import crystallize.world.draw.DrawXenoTurret;
 import crystallize.world.block.defense.LandMine;
 import crystallize.world.block.defense.TileRadar;
 import crystallize.world.block.production.RampDrill;
+import crystallize.world.draw.DrawXenoTurret;
 import crystallize.world.xeno.XenoBlock;
 import crystallize.world.xeno.defense.XenoMender;
 import crystallize.world.xeno.defense.XenoMine;
@@ -50,9 +53,12 @@ public class CrystallizeMod extends Mod {
         put("MiteUnitType", MiteUnitType.class);
         put("StealthUnitType", StealthUnitType.class);
         put("BurrowUnitType", BurrowUnitType.class);
+        put("SegmentUnitType", SegmentUnitType.class);
+        put("SegmentBodyType", SegmentBodyType.class);
 
         put("MiteAI", MiteAI.class);
         put("StealthAI", StealthAI.class);
+        put("SegmentBodyAI", SegmentBodyAI.class);
 
         put("DrawXenoTurret", DrawXenoTurret.class);
 
