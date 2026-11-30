@@ -25,6 +25,7 @@ public class LandMine extends Block {
         hasShadow = false;
         group = BlockGroup.none;
         destroyEffect = Fx.none;
+        targetable = false;
     }
     
     public float triggerRadius = 10f;
