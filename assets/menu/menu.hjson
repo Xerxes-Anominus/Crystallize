@@ -1,1 +1,78 @@
+{
+    printLog: true
 
+    weathers: {
+        xeno-fog: {
+            base: ParticleWeather
+
+            color: AE16D2
+            noiseColor: AE16D2
+            drawNoise: true
+
+            density: 500
+            opacityMultiplier: 0.2
+            sizeMin: 0.5
+            sizeMax: 0.5
+
+            baseSpeed: 1
+            force: 3
+            noiseLayerSpeedM: 1
+
+            noiseLayers: 7
+            noiseLayerAlphaM: 1
+            noiseLayerSclM: 0.5
+        }
+    }
+
+    setups: [
+        {
+        name: setup1
+        weight: 1
+
+        weather: [
+            {
+            type: xeno-fog
+            intensity: 0.5
+            fade: 5
+            }
+        ]
+
+        background: {
+            darkness: 0.25
+            primary: [
+                [crystallize-ferrite-floor, crystallize-ferrite-wall]
+                [crystallize-envast-floor, crystallize-envast-wall]
+                [crystallize-warin-floor, crystallize-warin-wall]
+            ]
+            secondary: [
+                [crystallize-ferrite-floor, crystallize-ferrite-wall]
+                [crystallize-envast-floor, crystallize-envast-wall]
+                [crystallize-warin-floor, crystallize-warin-wall]
+            ]
+            ores: [
+                crystallize-vanadium-ore
+                crystallize-manganese-ore
+            ]
+        }
+        }
+    ]
+
+    logo: {
+        scale: 0.4
+        speed: 0.2
+        span: 1
+        angle: 45
+        colors: [
+            59169C, 5F16A1, 6516A5, 6B17A9, 7217AE,
+            7817B2, 7F17B7, 8616BB, 8E16C0, 9516C4,
+            9D16C9, A516CE, AE16D2, B616D7, BF16DC,
+            C915E0, D215E5, DC15EA, E318EB, E91BEC,
+            ED1FEB, EE22E7, EF26E3, F02ADF, F12DDB,
+            F12DDB, F02ADF, EF26E3, EE22E7, ED1FEB,
+            E91BEC, E318EB, DC15EA, D215E5, C915E0,
+            BF16DC, B616D7, AE16D2, A516CE, 9D16C9,
+            9516C4, 8E16C0, 8616BB, 7F17B7, 7817B2,
+            7217AE, 6B17A9, 6516A5, 5F16A1, 59169C
+        ]
+    }
+}
