@@ -50,8 +50,9 @@ public class BurrowUnitType extends XenoUnitType {
     public float leapTime = 80f;
     public float switchCooldown = 180f;
     
-    public TransitionStyle burrowStyle = TransitionStyle.leap;
+    public TransitionStyle burrowStyle = TransitionStyle.slow;
     public TransitionStyle surfaceStyle = TransitionStyle.slow;
+    public boolean leapIn, leapOut;
 
     public float burrowSpeedMultiplier = 0.6f;
     public float transitionSpeedMultiplier = 0.1f;
@@ -249,6 +250,10 @@ public class BurrowUnitType extends XenoUnitType {
     @Override
     public void init() {
         super.init();
+        
+        if(leapIn) burrowStyle = TransitionStyle.leap;
+        if(leapOut) surfaceStyle = TransitionStyle.leap;
+        
         if(reburrowHealthFraction <= surfaceHealthFraction) {
             reburrowHealthFraction = Math.min(1f, surfaceHealthFraction + 0.1f);
         }

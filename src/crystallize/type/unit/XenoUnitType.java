@@ -21,6 +21,7 @@ public class XenoUnitType extends UnitType {
     public XenoUnitType(String name) {
         super(name);
         useUnitCap = false;
+        lightColor = Color.valueOf("ae16d2");
     }
 
     public Weather weather = Weathers.fog;
