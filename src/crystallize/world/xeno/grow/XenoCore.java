@@ -91,10 +91,10 @@ public class XenoCore extends XenoBlock {
         private boolean growable(float growX, float growY) {
             Tile t = Vars.world.tileWorld(growX, growY);
             if(t == null) return false;
-            if(t.isDeep()) return false;
-            if(t.floor().isLiquid) return false;
-            if(t.floor().isDeep()) return false;
             if(t.build != null) return false;
+            if(t.solid()) return false;
+            if(t.floor().isDeep()) return false;
+            if(t.floor().isLiquid) return false;
             return true;
         }
 
