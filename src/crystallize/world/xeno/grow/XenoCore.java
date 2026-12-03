@@ -173,6 +173,16 @@ public class XenoCore extends XenoBlock {
                 }
             });
         }
+        
+        public void removeOwner() {
+            if(dependList.isEmpty()) return;
+            
+            for(int i = dependList.size() - 1; i >= 0; i--) {
+                if(dependList.get(i) instanceof XenoBuild build) {
+                    build.owner = null;
+                }
+            }
+        }
 
         @Override
         public void created() {
@@ -184,6 +194,7 @@ public class XenoCore extends XenoBlock {
         @Override
         public void killed() {
             super.killed();
+            removeOwner();
             spawnMiteOnDeath();
             infect();
         }
