@@ -8,6 +8,7 @@ import arc.math.geom.Vec2;
 import arc.struct.EnumSet;
 import arc.struct.Seq;
 import arc.graphics.g2d.TextureRegion;
+import arc.util.Eachable;
 import arc.util.Time;
 import arc.util.io.Reads;
 import arc.util.io.Writes;
@@ -23,6 +24,7 @@ import mindustry.entities.Units;
 import mindustry.entities.Units.Sortf;
 import mindustry.entities.bullet.BulletType;
 import mindustry.entities.pattern.ShootPattern;
+import mindustry.entities.units.BuildPlan;
 import mindustry.gen.Building;
 import mindustry.gen.Hitboxc;
 import mindustry.gen.Sounds;
@@ -104,6 +106,13 @@ public class XenoTurret extends XenoBlock {
     @Override
     public TextureRegion[] icons() {
         return drawer.finalIcons(this);
+    }
+
+    @Override
+    public void drawPlan(BuildPlan plan, Eachable<BuildPlan> list, boolean valid) {
+        // bỏ qua super để không vẽ chồng; drawer tự vẽ base + preview + top
+        drawer.drawPlan(this, plan, list);
+        drawPlanConfig(plan, list);
     }
 
     @Override
