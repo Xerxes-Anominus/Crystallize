@@ -26,6 +26,7 @@ import crystallize.world.xeno.defense.XenoWeather;
 import crystallize.world.xeno.grow.XenoCore;
 import crystallize.world.xeno.grow.XenoCoreZone;
 import crystallize.world.xeno.grow.XenoRoot;
+import crystallize.world.xeno.grow.XenoSpike;
 import crystallize.world.xeno.unit.XenoHive;
 import mindustry.Vars;
 import mindustry.game.EventType.SectorCaptureEvent;
@@ -37,6 +38,7 @@ public class CrystallizeMod extends Mod {
         put("XenoBlock", XenoBlock.class);
         put("XenoCore", XenoCore.class);
         put("XenoRoot", XenoRoot.class);
+        put("XenoSpike", XenoSpike.class);
         put("XenoCoreZone", XenoCoreZone.class);
         put("XenoProjector", XenoProjector.class);
         put("XenoMine", XenoMine.class);
