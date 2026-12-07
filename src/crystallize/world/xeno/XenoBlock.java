@@ -5,6 +5,7 @@ import arc.audio.Sound;
 import arc.graphics.Color;
 import arc.graphics.g2d.TextureRegion;
 import arc.math.Mathf;
+import arc.util.Nullable;
 import arc.struct.Seq;
 import arc.util.Time;
 import arc.util.Tmp;
@@ -15,7 +16,6 @@ import crystallize.CrystSounds;
 import crystallize.graphics.CrystGradient;
 import crystallize.graphics.CrystSpawnFx;
 import mindustry.Vars;
-import mindustry.content.Fx;
 import mindustry.entities.Effect;
 import mindustry.gen.Building;
 import mindustry.world.Block;
@@ -30,30 +30,33 @@ public class XenoBlock extends Block {
         emitLight = true;
         lightRadius = 16f * size;
         lightColor = Color.valueOf("ae16d2");
-
+        
         growSound = CrystSounds.xenoGrow();
         shatterSound = CrystSounds.xenoBreak();
-        breakSound = CrystSounds.xenoBreak();                      
-        destroySound = CrystSounds.xenoBreak();                   
+        breakSound = CrystSounds.xenoBreak();
+        destroySound = CrystSounds.xenoBreak();
     }
 
     public float lifetime = 15f * 60f;
 
     public Seq<CrystGradient> gradients = new Seq<>();
     public boolean gradientEnabled = true;
-
+    
     public Sound growSound;
     public float growSoundVolume = 1f;
     public float growSoundCooldown = 4f;
     public Sound shatterSound;
     public float shatterSoundVolume = 0.6f;
-
+    
     public boolean crystalSpawn = true;
     public float spawnSecondsPerSize = 0.25f;
     public float spawnRevealAt = 0.6f;
+    
     public Color spikeColor = Color.valueOf("ae16d2");
     public Color spikeLight = Color.valueOf("ecb3ff");
-    public Effect spawnEffect = Fx.none;
+    
+    @Nullable
+    public Effect spawnEffect;
 
     private float lastGrowSound = -99999f;
 
@@ -64,7 +67,7 @@ public class XenoBlock extends Block {
             spawnEffect = CrystSpawnFx.create(size, spawnDuration(), spawnRevealAt, spikeLight, spikeColor);
         }
     }
-
+    
     public float spawnDuration() {
         return Math.max(1f, size * spawnSecondsPerSize * 60f);
     }
@@ -90,7 +93,7 @@ public class XenoBlock extends Block {
     public class XenoBuild extends Building {
         public XenoBuild owner;
         private float lifetimer;
-
+        
         private float hideUntil;
 
         public void dying() {
@@ -114,8 +117,7 @@ public class XenoBlock extends Block {
             super.updateTile();
             dying();
         }
-
-
+        
         private void startSpawn() {
             if(Vars.headless || Vars.world.isGenerating()) return;
 
@@ -138,11 +140,11 @@ public class XenoBlock extends Block {
                 Time.run(dur * reveal, () -> shatterSound.at(x, y, Mathf.random(0.9f, 1.1f), shatterSoundVolume));
             }
         }
-
+        
         public boolean spawnHidden() {
             return hideUntil > Time.time;
         }
-
+        
         public boolean drawSpawn() {
             return spawnHidden();
         }
