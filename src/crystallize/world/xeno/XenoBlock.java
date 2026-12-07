@@ -15,6 +15,7 @@ import crystallize.CrystSounds;
 import crystallize.graphics.CrystGradient;
 import crystallize.graphics.CrystSpawnFx;
 import mindustry.Vars;
+import mindustry.content.Fx;
 import mindustry.entities.Effect;
 import mindustry.gen.Building;
 import mindustry.world.Block;
@@ -52,7 +53,7 @@ public class XenoBlock extends Block {
     public float spawnRevealAt = 0.6f;
     public Color spikeColor = Color.valueOf("ae16d2");
     public Color spikeLight = Color.valueOf("ecb3ff");
-    public Effect spawnEffect;
+    public Effect spawnEffect = Fx.none;
 
     private float lastGrowSound = -99999f;
 
