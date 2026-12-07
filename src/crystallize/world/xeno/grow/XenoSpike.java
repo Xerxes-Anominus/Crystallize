@@ -1,9 +1,11 @@
 package crystallize.world.xeno.grow;
 
+import arc.Core;
 import arc.Events;
+import arc.graphics.Color;
 import arc.graphics.g2d.Draw;
+import arc.graphics.g2d.TextureRegion;
 import arc.math.Mathf;
-import arc.math.Rand;
 import arc.struct.IntFloatMap;
 import arc.struct.Seq;
 import arc.util.Time;
@@ -20,18 +22,11 @@ import mindustry.game.EventType.WorldLoadEvent;
 import mindustry.game.Team;
 import mindustry.gen.Groups;
 import mindustry.gen.Unit;
-import mindustry.graphics.Drawf;
-import mindustry.graphics.Layer;
 import mindustry.type.StatusEffect;
 import mindustry.type.UnitType;
 import mindustry.world.Tile;
 import mindustry.world.meta.BlockGroup;
 import mindustry.world.meta.BuildVisibility;
-
-
-
-
-
 
 public class XenoSpike extends XenoBlock {
     private static final Seq<XenoSpike> all = new Seq<>();
@@ -40,7 +35,6 @@ public class XenoSpike extends XenoBlock {
     public XenoSpike(String name) {
         super(name);
         solid = false;
-        
         targetable = false;
         underBullets = false;
         priority = TargetPriority.under;
@@ -57,25 +51,16 @@ public class XenoSpike extends XenoBlock {
         }
     }
 
-    
-    
+    public boolean autoSpawn = true;
     public float spawnInterval = 10f * 60f;
-    
     public int spawnAttempts = 12;
-    
     public int spawnPerInterval = 1;
-    
     public int maxSpikes = 30;
-    
     public float avoidRadius = 8f;
 
-    
-    
     public float allowedSpeed = 0.5f;
     public float spikeDamage = 20f;
-    
     public float hitCooldown = 30f;
-    
     public float hitRange = 4f;
     public boolean hitGround = true;
     public boolean hitAir = false;
@@ -84,16 +69,21 @@ public class XenoSpike extends XenoBlock {
     public float statusChance = 0f;
     public Effect hitEffect = Fx.hitBulletSmall;
 
-    
-    
     public Seq<UnitType> deathUnits = new Seq<>();
     public float deathSpawnChance = 0.3f;
 
     private float spawnTimer;
+    private TextureRegion[] regions = {};
 
-    
-    
-    
+    @Override
+    public void load() {
+        super.load();
+        regions = new TextureRegion[3];
+        for(int i = 0; i < regions.length; i++) {
+            String n = name + "-v" + (i + 1);
+            regions[i] = Core.atlas.has(n) ? Core.atlas.find(n) : region;
+        }
+    }
 
     private static void updateAll() {
         if(Vars.net.client() || !Vars.state.isGame() || Vars.state.isPaused() || Vars.state.isEditor()) return;
@@ -103,7 +93,7 @@ public class XenoSpike extends XenoBlock {
     }
 
     private void growStep() {
-        if(spawnInterval <= 0f || spawnPerInterval < 1) return;
+        if(!autoSpawn || spawnInterval <= 0f || spawnPerInterval < 1) return;
 
         spawnTimer += Time.delta;
         if(spawnTimer < spawnInterval) return;
@@ -124,7 +114,6 @@ public class XenoSpike extends XenoBlock {
         }
     }
 
-    
     private boolean canGrowAt(Tile t, Team wave) {
         for(int dx = 0; dx < size; dx++) {
             for(int dy = 0; dy < size; dy++) {
@@ -147,16 +136,10 @@ public class XenoSpike extends XenoBlock {
         return true;
     }
 
-    
-
     public class XenoSpikeBuild extends XenoBuild {
         private final IntFloatMap hitTimes = new IntFloatMap();
         private float scanTimer, kick;
-        private float[] cluster;
 
-        private static final int C_STRIDE = 5;
-
-        
         @Override
         public void dying() {}
 
@@ -209,45 +192,17 @@ public class XenoSpike extends XenoBlock {
             if(type != null) type.spawn(team, x, y);
         }
 
-        private void buildCluster() {
-            Rand r = new Rand(tile.pos() * 131L + 7L);
-            int count = 2 + block.size * block.size * 2;
-            float spread = block.size * Vars.tilesize / 2f * 0.75f;
-
-            Seq<float[]> list = new Seq<>(count);
-            for(int i = 0; i < count; i++) {
-                list.add(new float[]{
-                    (r.nextFloat() * 2f - 1f) * spread,                     
-                    (r.nextFloat() * 2f - 1f) * spread,                     
-                    Vars.tilesize * (0.7f + r.nextFloat() * 0.9f),          
-                    Vars.tilesize * (0.16f + r.nextFloat() * 0.18f),        
-                    0f                                                      
-                });
-                float[] sp = list.peek();
-                sp[4] = (r.nextFloat() * 2f - 1f) * sp[2] * 0.2f;
-            }
-            list.sort((a, b) -> Float.compare(b[1], a[1]));
-
-            cluster = new float[count * C_STRIDE];
-            for(int i = 0; i < count; i++) System.arraycopy(list.get(i), 0, cluster, i * C_STRIDE, C_STRIDE);
-        }
-
         @Override
         public void draw() {
             if(drawSpawn()) return;
-            if(cluster == null) buildCluster();
 
-            float pz = Draw.z();
-            Draw.z(Layer.blockOver);
-            Drawf.shadow(x, y, block.size * Vars.tilesize * 0.9f, 0.45f);
+            TextureRegion r = regions[Mathf.randomSeed(tile.pos(), 0, regions.length - 1)];
+            float s = block.size * Vars.tilesize;
+            float k = 1f + 0.18f * kick;                                       
 
-            float ext = 1f + 0.3f * kick;
-            for(int i = 0; i < cluster.length; i += C_STRIDE) {
-                drawSpike(x + cluster[i], y + cluster[i + 1], cluster[i + 2] * ext, cluster[i + 3], cluster[i + 4] * ext);
-            }
-
-            Draw.z(pz);
-            Draw.reset();
+            if(kick > 0.02f) Draw.mixcol(Color.white, kick * 0.5f);
+            Draw.rect(r, x, y + s * (k - 1f) / 2f, s, s * k);
+            Draw.mixcol();
         }
     }
 }

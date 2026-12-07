@@ -39,7 +39,6 @@ public class XenoCore extends XenoBlock {
     public float miteRadius = 30f;
     public int mites = 4;
     public boolean miteOnDeath = true;
-    
     public float miteFreezeTime = 60f;
 
     public Block rootType = Blocks.conveyor;
