@@ -79,7 +79,6 @@ public class XenoUnitType extends UnitType {
         return Math.max(hitSize, 8f);
     }
 
-    
     protected void shadeUnit(Unit unit, float z, CrystGradient g, Runnable body) {
         final float ux = unit.x, uy = unit.y;
         g.shade(z, ux, uy, unit.rotation, gradientSize(), () -> {
@@ -95,7 +94,6 @@ public class XenoUnitType extends UnitType {
         });
     }
 
-    
     protected boolean shaded(Unit unit, String key, Runnable body) {
         CrystGradient g = gradientFor(key);
         if(g == null || !CrystGradient.canShade()) return false;
@@ -179,7 +177,6 @@ public class XenoUnitType extends UnitType {
         if(!shaded(unit, "crawl", () -> super.drawCrawl(crawl))) super.drawCrawl(crawl);
     }
 
-    
     public static class TintedPart extends DrawPart {
         public final XenoUnitType type;
         public final DrawPart inner;
