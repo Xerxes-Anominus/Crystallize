@@ -1,13 +1,25 @@
-// Crystallize - hieu ung tang hinh cho don vi Xeno.
-// Ve lai sprite don vi: pixel tan ra theo nhieu (dissolve) co vien phat sang,
-// phan con lai thanh bong ma trong suot co scanline va nhieu hang glitch.
 #define HIGHP
 
 uniform sampler2D u_texture;
+uniform sampler2D u_scene;
 uniform float u_time;
-uniform float u_cloak;   // 0 = hien ro, 1 = tang hinh hoan toan
-uniform float u_alpha;   // do dac cua "bong ma" khi da tang hinh
-uniform vec3  u_color;   // mau anh sang cloak
+uniform float u_cloak;
+uniform float u_rim;
+uniform float u_distort;
+uniform float u_flash;
+uniform float u_radius;
+uniform float u_pxPerUnit;
+uniform float u_hasScene;
+uniform vec2  u_sceneSize;
+uniform vec2  u_uvMin;
+uniform vec2  u_uvMax;
+uniform vec2  u_texel;
+uniform vec3  u_color;
+uniform sampler2D u_lut;
+uniform float u_gon;
+uniform vec2  u_gdir;
+uniform float u_ginv;
+uniform float u_gshift;
 
 varying vec4 v_color;
 varying vec4 v_mix_color;
@@ -20,35 +32,60 @@ float hash21(vec2 p){
     return fract(p.x * p.y);
 }
 
+float noise(vec2 p){
+    vec2 i = floor(p), f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),
+               mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+
 void main(){
     vec4 c = texture2D(u_texture, v_texCoords);
     if(c.a < 0.01) discard;
 
-    // mau goc, giu nguyen co chop trang khi bi danh (mix color) va tint
-    vec3 base = mix(c.rgb * v_color.rgb, v_mix_color.rgb, v_mix_color.a);
-    float a0  = c.a * v_color.a;
+    float gt   = dot(v_local, u_gdir) * u_ginv + u_gshift;
+    vec3  gcol = mix(vec3(1.0), texture2D(u_lut, vec2(fract(gt), 0.5)).rgb, u_gon);
+    vec3  base = mix(c.rgb * gcol * v_color.rgb, v_mix_color.rgb, v_mix_color.a);
+    float a0   = c.a * v_color.a;
 
-    vec2  pc = floor(v_local * 2.0);          // luoi pixel the gioi
-    float n  = hash21(pc);
-    float r  = 1.0 - u_cloak;                 // muc hien ra
-    float solid = step(n, r);                 // pixel con "dac"
+    float n     = hash21(floor(v_local * 2.0));
+    float r     = 1.0 - u_cloak;
+    float solid = step(n, r);
     float edge  = (1.0 - solid) * (1.0 - smoothstep(0.0, 0.16, n - r)) * step(0.001, r);
 
-    float lum  = dot(base, vec3(0.299, 0.587, 0.114));
-    float scan = 0.5 + 0.5 * sin(v_local.y * 2.4 - u_time * 4.0);
-    float shim = 0.55 + 0.45 * sin(u_time * 2.0 + (v_local.x + v_local.y) * 0.35);
-    float glitchRow = step(0.96, hash21(vec2(floor(v_local.y * 0.8), floor(u_time * 12.0))));
-    float sweep = smoothstep(0.92, 1.0, sin(v_local.y * 0.18 + u_time * 1.4)); // dai sang chay ngang
+    float nb = texture2D(u_texture, v_texCoords + vec2( u_texel.x * 1.5, 0.0)).a
+             + texture2D(u_texture, v_texCoords + vec2(-u_texel.x * 1.5, 0.0)).a
+             + texture2D(u_texture, v_texCoords + vec2(0.0,  u_texel.y * 1.5)).a
+             + texture2D(u_texture, v_texCoords + vec2(0.0, -u_texel.y * 1.5)).a;
+    float rimMask = clamp(1.0 - nb * 0.25, 0.0, 1.0) * c.a;
+    float shim    = 0.6 + 0.4 * sin(u_time * 2.0 + (v_local.x + v_local.y) * 0.35);
 
-    vec3 ghost = u_color * (0.25 + lum * 1.1);
-    float ga = u_alpha * (0.45 + 0.55 * scan) * shim * (0.65 + 0.35 * n);
-    ga += glitchRow * u_alpha * 1.6 + sweep * u_alpha * 1.2;
+    float R  = max(u_radius, 1.0);
+    vec2  q  = v_local / R;
+    float ql = length(q);
+    vec2  qn = q / max(1.0, ql);
+    float dome = sqrt(max(0.0, 1.0 - min(dot(qn, qn), 1.0)));
+    vec2  lens = -qn * (1.0 - dome) * 0.9 + qn * dome * 0.25;
 
-    vec3  rgb = mix(ghost, base, solid);
-    float a   = mix(ga, 1.0, solid) * a0;
+    vec2 sp  = v_local * 0.3;
+    vec2 wob = vec2(noise(sp + vec2(u_time * 0.9, 0.0)),
+                    noise(sp + vec2(7.3, u_time * 0.8 + 3.1))) - 0.5;
 
-    rgb += u_color * (edge * 1.4 + (glitchRow + sweep) * 0.4 * (1.0 - solid));
-    a = max(a, edge * 0.9 * a0);
+    vec2 offW  = (lens * 0.8 + wob * 1.2) * u_distort;
+    vec2 offUV = offW * u_pxPerUnit / u_sceneSize;
+    vec2 suv   = clamp(gl_FragCoord.xy / u_sceneSize + offUV, u_uvMin, u_uvMax);
+    vec3 bg    = texture2D(u_scene, suv).rgb;
 
-    gl_FragColor = vec4(min(rgb, vec3(1.0)), clamp(a, 0.0, 1.0));
+    float ga  = u_hasScene;
+    vec3  rgb = bg;
+    rgb = mix(rgb, v_mix_color.rgb, v_mix_color.a * u_flash);
+    float rim = clamp(rimMask * u_rim * shim, 0.0, 1.0);
+    rgb = mix(rgb, u_color, rim);
+    rgb += u_color * edge * 1.2;
+    float gA = max(ga, max(rim, edge * 0.9));
+
+    vec3  outRgb = mix(rgb, base, solid);
+    float outA   = mix(gA, 1.0, solid) * a0;
+
+    gl_FragColor = vec4(min(outRgb, vec3(1.0)), clamp(outA, 0.0, 1.0));
 }
