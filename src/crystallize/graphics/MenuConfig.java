@@ -17,7 +17,7 @@ public class MenuConfig {
     public static final String MOD_NAME = "crystallize";
     public static final String PATH = "menu/menu.hjson";
 
-    /** Bật/tắt log trạng thái (info/debug). Đọc từ "printLog" ở gốc menu.hjson. Warn/error luôn được in. */
+    
     public static boolean printLog = false;
 
     public static void info(String text, Object... args) {
@@ -56,7 +56,7 @@ public class MenuConfig {
         public final Seq<Block> floors = new Seq<>();
     }
     
-    /** Có ít nhất một cặp floor + wall thì mới render background. */
+    
     public boolean hasTerrain() {
         return !primary.isEmpty() || !secondary.isEmpty();
     }
@@ -103,7 +103,7 @@ public class MenuConfig {
             c.name = j.has("name") && j.get("name").isString() ? j.get("name").asString() : "";
             c.weight = Math.max(0f, num(j, "weight", 0f));
             try { c.readBackground(j.get("background")); } catch(Throwable t) { Log.err("[Crystallize] menu.hjson: background error in " + c.name, t); }
-            //weather có thể ghi ngay trong setup hoặc trong "background"
+            
             try { c.readWeather(j.get("weather")); } catch(Throwable t) { Log.err("[Crystallize] menu.hjson: weather error in " + c.name, t); }
             c.logoScale = logo.logoScale;
             c.logoSpeed = logo.logoSpeed;

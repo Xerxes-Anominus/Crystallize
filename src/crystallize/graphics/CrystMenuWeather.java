@@ -25,42 +25,42 @@ import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 
-/**
- * Weather cho menu. Cả định nghĩa lẫn cấu hình đều nằm trong menu.hjson:
- * <ul>
- *   <li>"weathers" (gốc file): tạo / chỉnh sửa weather, chỉ dùng trong menu, không đụng tới weather gốc của game.</li>
- *   <li>"background.weather" (trong mỗi setup): đặt weather vào nền, kèm intensity, gió...</li>
- * </ul>
- */
+
+
+
+
+
+
+
 public class CrystMenuWeather {
-    /** Tên content của weather tạo trong menu = PREFIX + key. */
+    
     private static final String PREFIX = MenuConfig.MOD_NAME + "-menu-";
 
-    /** Weather tạo trong menu.hjson, key = tên ghi trong "weathers". */
+    
     private static final ObjectMap<String, Weather> defined = new ObjectMap<>();
 
     private static final String[] SPEC_KEYS = {"type", "intensity", "opacity", "fade", "windX", "windY", "sound"};
 
-    /** Một weather đặt trong "background.weather". Mặc định là không có gì: intensity = 0. */
+    
     public static class Spec {
         public Weather weather;
-        /** 0-1, số lượng hạt / độ dày. 0 = không vẽ gì. */
+        
         public float intensity = 0f;
-        /** 0-1, độ đậm cuối cùng. */
+        
         public float opacity = 1f;
-        /** Số giây để hiện dần từ 0 tới opacity. 0 = hiện ngay. */
+        
         public float fade = 0f;
-        /** Hướng gió, chỉ có tác dụng với weather dùng useWindVector. */
+        
         public float windX = 0f, windY = 0f;
-        /** true: phát âm thanh của weather (nếu weather có sound). */
+        
         public boolean sound = false;
     }
 
-    /* ------------------------------------------------------------------ */
-    /*  Đọc menu.hjson                                                    */
-    /* ------------------------------------------------------------------ */
+    
+    
+    
 
-    /** Đọc khối "weathers" ở gốc menu.hjson, tạo các weather được định nghĩa. */
+    
     public static void loadDefinitions(Jval obj) {
         if(obj == null) return;
         if(!obj.isObject()) {
@@ -113,7 +113,7 @@ public class CrystMenuWeather {
         return w;
     }
 
-    /** Tạo weather mới từ weather có sẵn (sao chép toàn bộ trường) hoặc từ tên class. */
+    
     private static Weather create(String key, String baseName) throws Exception {
         String name = PREFIX + key;
 
@@ -188,7 +188,7 @@ public class CrystMenuWeather {
             Color old = (Color)f.get(w);
             Color neu = Color.valueOf(v.asString());
             f.set(w, neu);
-            //trong game noiseColor và color là cùng một object, giữ quan hệ đó nếu chúng đang là một
+            
             if(w instanceof ParticleWeather p && name.equals("color") && p.noiseColor == old) p.noiseColor = neu;
         }else if(t == Sound.class && v.isString()) {
             f.set(w, sound(v.asString()));
@@ -215,7 +215,7 @@ public class CrystMenuWeather {
         return Vars.tree.loadSound(name);
     }
 
-    /** Tìm weather theo tên: ưu tiên weather tạo trong menu.hjson, sau đó tới weather của game / mod. */
+    
     public static Weather resolve(String name) {
         if(name == null) return null;
         Weather w = defined.get(name);
@@ -224,7 +224,7 @@ public class CrystMenuWeather {
         return c instanceof Weather ww ? ww : null;
     }
 
-    /** Đọc một phần tử của "background.weather". Trả về null nếu không dùng được. */
+    
     public static Spec readSpec(Jval j) {
         if(j == null || !j.isObject()) return null;
 
@@ -262,9 +262,9 @@ public class CrystMenuWeather {
         return v != null && v.isNumber() ? v.asFloat() : def;
     }
 
-    /* ------------------------------------------------------------------ */
-    /*  Chạy trong menu                                                   */
-    /* ------------------------------------------------------------------ */
+    
+    
+    
 
     private static class Entry {
         final Spec spec;
@@ -272,7 +272,7 @@ public class CrystMenuWeather {
 
         Entry(Spec spec) {
             this.spec = spec;
-            //không add() vào Groups: menu tự cập nhật và vẽ, game không đụng tới
+            
             state = spec.weather.type.get();
             state.weather = spec.weather;
             state.intensity = spec.intensity;
@@ -312,12 +312,12 @@ public class CrystMenuWeather {
         }
     }
 
-    /** Phần vẽ dưới vật thể (splash của mưa...). Gọi khi đang dùng camera của menu. */
+    
     public void drawUnder() {
         for(Entry e : entries) draw(e, false);
     }
 
-    /** Phần vẽ phủ lên trên (mưa, tuyết, bão cát, sương...). Gọi khi đang dùng camera của menu. */
+    
     public void drawOver() {
         for(Entry e : entries) draw(e, true);
     }

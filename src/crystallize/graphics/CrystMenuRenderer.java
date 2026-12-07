@@ -43,7 +43,7 @@ public class CrystMenuRenderer implements Disposable {
     private final Seq<FloorPass> floorPasses = new Seq<>();
     private final CrystMenuWeather weather;
 
-    /** Floor của một cacheLayer (water, tar, slag, normal...), vẽ theo thứ tự CacheLayer.all. */
+    
     private static class FloorPass {
         final CacheLayer layer;
         final int cache;
@@ -273,7 +273,7 @@ public class CrystMenuRenderer implements Disposable {
         mat.set(Draw.proj());
         Draw.flush();
 
-        //shader của cacheLayer và weather đọc Core.camera, nên đổi sang camera của menu trong lúc vẽ
+        
         Camera prevCamera = Core.camera;
         Core.camera = camera;
         try {
