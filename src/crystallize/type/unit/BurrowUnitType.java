@@ -28,6 +28,8 @@ import mindustry.graphics.Pal;
 import mindustry.type.StatusEffect;
 import mindustry.world.Tile;
 
+import java.util.WeakHashMap;
+
 public class BurrowUnitType extends XenoUnitType {
     public enum TransitionStyle { slow, leap }
 
@@ -62,7 +64,9 @@ public class BurrowUnitType extends XenoUnitType {
     public float burrowInterval = 20f;
     public StatusEffect slowEffect = StatusEffects.slow;
     public float slowDuration = 40f;
-
+    
+    public float diveDamage = 400f;
+    public float diveRadius = 96f;
     public float surfaceDamage = 400f;
     public float surfaceRadius = 96f;
 
@@ -79,6 +83,9 @@ public class BurrowUnitType extends XenoUnitType {
     
     public float moundScale = 0.85f;
     public boolean moundEffect = true;
+    
+    public boolean trailDents = true;
+    public float trailSpacing = 0f;
     
     protected static final float DOWN_CROUCH = 0.20f, DOWN_LAND = 0.72f;
     protected static final float UP_RUMBLE = 0.22f, UP_LAND = 0.78f;
@@ -168,49 +175,120 @@ public class BurrowUnitType extends XenoUnitType {
         }
     });
     
-    public Effect craterFx = new Effect(260f, 400f, e -> {
+    public Effect craterFx = new Effect(420f, 400f, e -> {
         float size = e.data instanceof Float f ? f : 8f;
         float power = Math.max(0.3f, e.rotation);
-        float grow = Interp.pow2Out.apply(Mathf.clamp(e.time / 8f));
+        float grow = Interp.pow2Out.apply(Mathf.clamp(e.time / 10f));
         float base = size * 0.9f * power * (0.35f + 0.65f * grow);
-        float a = Mathf.clamp(e.fout() * 2.2f);
+        float a = Mathf.clamp(e.fout() * 3f);
         Rand r = fxRand;
         r.setSeed(e.id);
 
-        int n = 10;
+        int n = 12;
         float[] rad = new float[n];
-        for(int i = 0; i < n; i++) rad[i] = base * r.random(0.8f, 1.15f);
+        for(int i = 0; i < n; i++) rad[i] = base * r.random(0.82f, 1.15f);
+        
+        Draw.color(Tmp.c2.set(e.color).lerp(Color.white, 0.12f));
+        Draw.alpha(0.45f * a);
+        fillBlob(e.x, e.y, rad, 1.42f, 0f);
         
         Draw.color(Tmp.c2.set(e.color).mul(0.7f));
-        Draw.alpha(0.5f * a);
-        for(int i = 0; i < n; i++) {
-            float a0 = i * 360f / n, a1 = (i + 1) * 360f / n;
-            float r0 = rad[i] * 1.25f, r1 = rad[(i + 1) % n] * 1.25f;
-            Fill.tri(e.x, e.y,
-                e.x + Mathf.cosDeg(a0) * r0, e.y + Mathf.sinDeg(a0) * r0 * 0.9f,
-                e.x + Mathf.cosDeg(a1) * r1, e.y + Mathf.sinDeg(a1) * r1 * 0.9f);
-        }
+        Draw.alpha(0.55f * a);
+        fillBlob(e.x, e.y, rad, 1.22f, 0f);
         
-        Draw.color(Tmp.c2.set(e.color).mul(0.25f));
-        Draw.alpha(0.75f * a);
-        for(int i = 0; i < n; i++) {
-            float a0 = i * 360f / n, a1 = (i + 1) * 360f / n;
-            float r0 = rad[i], r1 = rad[(i + 1) % n];
-            Fill.tri(e.x, e.y,
-                e.x + Mathf.cosDeg(a0) * r0, e.y + Mathf.sinDeg(a0) * r0 * 0.9f,
-                e.x + Mathf.cosDeg(a1) * r1, e.y + Mathf.sinDeg(a1) * r1 * 0.9f);
+        float[] shade = {0.38f, 0.24f, 0.14f, 0.07f};
+        float[] scl = {1.0f, 0.82f, 0.6f, 0.36f};
+        for(int i = 0; i < shade.length; i++) {
+            Draw.color(Tmp.c2.set(e.color).mul(shade[i]));
+            Draw.alpha(0.9f * a);
+            fillBlob(e.x, e.y, rad, scl[i], -base * 0.05f * i);
         }
         
         Draw.color(Tmp.c2.set(e.color).mul(0.2f));
         Lines.stroke(Math.max(0.8f, fxScale(size) * 1.1f));
         for(int i = 0; i < 9; i++) {
             float ang = r.random(360f);
-            float len = base * r.random(1.3f, 2.4f) * grow;
+            float len = base * r.random(1.4f, 2.4f) * grow;
             Draw.alpha(0.55f * a);
-            Lines.lineAngle(e.x + Mathf.cosDeg(ang) * base * 0.9f, e.y + Mathf.sinDeg(ang) * base * 0.8f, ang, len - base * 0.9f);
+            Lines.lineAngle(e.x + Mathf.cosDeg(ang) * base * 1.1f, e.y + Mathf.sinDeg(ang) * base * 0.95f, ang, len - base * 1.1f);
         }
     }).layer(Layer.debris);
+
+    private static void fillBlob(float x, float y, float[] rad, float scale, float yOff) {
+        int n = rad.length;
+        for(int i = 0; i < n; i++) {
+            float a0 = i * 360f / n, a1 = (i + 1) * 360f / n;
+            float r0 = rad[i] * scale, r1 = rad[(i + 1) % n] * scale;
+            Fill.tri(x, y + yOff,
+                x + Mathf.cosDeg(a0) * r0, y + yOff + Mathf.sinDeg(a0) * r0 * 0.9f,
+                x + Mathf.cosDeg(a1) * r1, y + yOff + Mathf.sinDeg(a1) * r1 * 0.9f);
+        }
+    }
     
+    public Effect furrowFx = new Effect(340f, 200f, e -> {
+        float size = e.data instanceof Float f ? f : 8f;
+        float k = fxScale(size);
+        float ang = e.rotation;
+        float grow = Interp.pow2Out.apply(Mathf.clamp(e.time / 8f));
+        float a = Mathf.clamp(e.fout() * 2.5f) * Mathf.clamp(e.time / 4f);
+        float ca = Mathf.cosDeg(ang), sa = Mathf.sinDeg(ang);
+        Rand r = fxRand;
+        r.setSeed(e.id);
+        
+        int n = 10;
+        float[] rf = new float[n];
+        for(int i = 0; i < n; i++) rf[i] = r.random(0.85f, 1.12f);
+        float la = size * 0.55f * (0.5f + 0.5f * grow);
+        float lb = size * 0.42f * (0.5f + 0.5f * grow);
+        
+        Draw.color(Tmp.c2.set(e.color).lerp(Color.white, 0.1f));
+        Draw.alpha(0.38f * a);
+        fillDent(e.x, e.y, ca, sa, la * 1.35f, lb * 1.45f, rf, 0f);
+        
+        Draw.color(Tmp.c2.set(e.color).mul(0.7f));
+        Draw.alpha(0.5f * a);
+        fillDent(e.x, e.y, ca, sa, la * 1.15f, lb * 1.2f, rf, 0f);
+        
+        float[] shade = {0.45f, 0.3f, 0.2f};
+        float[] scl = {1.0f, 0.74f, 0.46f};
+        for(int i = 0; i < shade.length; i++) {
+            Draw.color(Tmp.c2.set(e.color).mul(shade[i]));
+            Draw.alpha(0.8f * a);
+            fillDent(e.x, e.y - size * 0.03f * i, ca, sa, la * scl[i], lb * scl[i], rf, 0f);
+        }
+        
+        Draw.color(Tmp.c2.set(e.color).mul(0.18f));
+        Lines.stroke(Math.max(0.7f, k * 0.9f));
+        int cracks = 5;
+        for(int i = 0; i < cracks; i++) {
+            float side = (i % 2 == 0 ? 1f : -1f);
+            float base = ang + side * r.random(55f, 125f) + r.range(10f);
+            if(i == cracks - 1) base = ang + (r.chance(0.5) ? 180f : 0f) + r.range(12f);
+            float sx = e.x + Mathf.cosDeg(base) * lb * 0.8f, sy = e.y + Mathf.sinDeg(base) * lb * 0.8f;
+            float len1 = size * r.random(0.35f, 0.7f) * grow;
+            float kink = base + r.range(35f);
+            float len2 = size * r.random(0.2f, 0.5f) * grow;
+            float mx = sx + Mathf.cosDeg(base) * len1, my = sy + Mathf.sinDeg(base) * len1;
+            Draw.alpha(0.6f * a);
+            Lines.line(sx, sy, mx, my);
+            Draw.alpha(0.45f * a);
+            Lines.lineAngle(mx, my, kink, len2);
+        }
+    }).layer(Layer.debris);
+
+    private static void fillDent(float x, float y, float ca, float sa, float ra, float rb, float[] rf, float unused) {
+        int n = rf.length;
+        for(int i = 0; i < n; i++) {
+            float t0 = i * Mathf.PI2 / n, t1 = (i + 1) * Mathf.PI2 / n;
+            float f0 = rf[i], f1 = rf[(i + 1) % n];
+            float x0 = Mathf.cos(t0) * ra * f0, y0 = Mathf.sin(t0) * rb * f0;
+            float x1 = Mathf.cos(t1) * ra * f1, y1 = Mathf.sin(t1) * rb * f1;
+            Fill.tri(x, y,
+                x + x0 * ca - y0 * sa, y + x0 * sa + y0 * ca,
+                x + x1 * ca - y1 * sa, y + x1 * sa + y1 * ca);
+        }
+    }
+
     public Effect impactFx = new Effect(42f, 500f, e -> {
         float size = e.data instanceof Float f ? f : 8f;
         float force = Math.max(0.3f, e.rotation);
@@ -243,6 +321,8 @@ public class BurrowUnitType extends XenoUnitType {
     private static float fxScale(float size) {
         return Mathf.clamp(size / 12f, 0.4f, 4f);
     }
+
+    private final WeakHashMap<Unit, float[]> trailState = new WeakHashMap<>();
 
     private final Mat animMat = new Mat();
     private final Mat prevMat = new Mat();
@@ -289,7 +369,10 @@ public class BurrowUnitType extends XenoUnitType {
 
         updateState(unit);
 
-        if(!isBurrowed(unit)) return;
+        if(!isBurrowed(unit)) {
+            trailState.remove(unit);
+            return;
+        }
 
         disableWeapons(unit);
 
@@ -303,7 +386,8 @@ public class BurrowUnitType extends XenoUnitType {
             float ang = unit.vel.angle();
             if((Time.time + unit.id) % 5f < Time.delta) dustFx.at(unit.x, unit.y, ang + 180f, gc, unit.hitSize);
             if((Time.time + unit.id) % 9f < Time.delta) trailFx.at(unit.x, unit.y, ang, gc, unit.hitSize);
-        } else if(Time.time % 6f < Time.delta) {
+        }
+        if(trailDents) updateFurrow(unit); else if(Time.time % 6f < Time.delta) {
             Fx.smoke.at(unit.x, unit.y);
         }
 
@@ -323,6 +407,35 @@ public class BurrowUnitType extends XenoUnitType {
             });
         }
     }
+    
+    protected void updateFurrow(Unit unit) {
+        if(Vars.headless) return;
+
+        float[] st = trailState.get(unit);
+        if(st == null || st[2] != unit.id) {
+            st = new float[]{unit.x, unit.y, unit.id};
+            trailState.put(unit, st);
+            return;
+        }
+
+        float spacing = trailSpacing > 0f ? trailSpacing : Math.max(4f, unit.hitSize * 0.5f);
+        float dx = unit.x - st[0], dy = unit.y - st[1];
+        float dist = Mathf.len(dx, dy);
+        if(dist < spacing) return;
+
+        float ang = Mathf.angle(dx, dy);
+        Color gc = groundColor(unit);
+        int count = Math.min(4, (int)(dist / spacing));
+        for(int i = 1; i <= count; i++) {
+            float t = i * spacing / dist;
+            furrowFx.at(st[0] + dx * t, st[1] + dy * t, ang, gc, unit.hitSize);
+        }
+        
+        float used = count * spacing / dist;
+        st[0] += dx * used;
+        st[1] += dy * used;
+        if(dist / spacing > 4f) { st[0] = unit.x; st[1] = unit.y; }
+    }
 
     protected void updateState(Unit unit) {
         float threshold = Time.delta * 2f;
@@ -330,7 +443,12 @@ public class BurrowUnitType extends XenoUnitType {
         if(unit.hasEffect(burrowingEffect)) {
             float total = burrowDuration();
             float p1 = progress(unit, burrowingEffect, total);
-            transitionEvents(unit, true, burrowStyle, p1 - Time.delta / total, p1);
+            float p0 = p1 - Time.delta / total;
+            transitionEvents(unit, true, burrowStyle, p0, p1);
+            
+            if(burrowStyle == TransitionStyle.leap && crossed(p0, p1, DOWN_LAND)) {
+                groundBlast(unit, diveDamage, diveRadius);
+            }
 
             if(unit.getDuration(burrowingEffect) <= threshold) {
                 unit.unapply(burrowingEffect);
@@ -350,6 +468,10 @@ public class BurrowUnitType extends XenoUnitType {
             float p0 = p1 - Time.delta / total;
             transitionEvents(unit, false, surfaceStyle, p0, p1);
             
+            if(surfaceStyle == TransitionStyle.leap && crossed(p0, p1, UP_RUMBLE)) {
+                groundBlast(unit, surfaceDamage, surfaceRadius);
+            }
+
             if(surfaceStyle == TransitionStyle.leap && isBurrowed(unit) && crossed(p0, p1, UP_LAND)) {
                 surface(unit);
             }
@@ -382,14 +504,22 @@ public class BurrowUnitType extends XenoUnitType {
     protected static boolean crossed(float p0, float p1, float t) {
         return p0 < t && p1 >= t;
     }
-
+    
     protected void surface(Unit unit) {
         unit.unapply(burrowedEffect);
-
-        Damage.damage(unit.team, unit.x, unit.y, surfaceRadius, surfaceDamage, true, true, true);
+        if(surfaceStyle == TransitionStyle.slow) {
+            burstFx.at(unit.x, unit.y, unit.hitSize * 1.2f, groundColor(unit), unit.hitSize);
+        }
+    }
+    
+    protected void groundBlast(Unit unit, float damage, float radius) {
+        if(!Vars.net.client() && damage > 0f) {
+            Damage.damage(unit.team, unit.x, unit.y, radius, damage, true, true, true);
+        }
+        if(Vars.headless) return;
         Fx.massiveExplosion.at(unit.x, unit.y);
         Effect.shake(6f * leapShake, 20f, unit.x, unit.y);
-        burstFx.at(unit.x, unit.y, surfaceRadius, groundColor(unit), unit.hitSize);
+        burstFx.at(unit.x, unit.y, radius, groundColor(unit), unit.hitSize);
     }
 
     protected void disableWeapons(Unit unit) {
@@ -435,6 +565,7 @@ public class BurrowUnitType extends XenoUnitType {
 
         if(style == TransitionStyle.slow) {
             if(p0 <= 0f) Effect.shake(1.5f * shk, 12f, x, y);
+            if(crossed(p0, p1, 0.001f)) craterFx.at(x, y, 0.7f, gc, size);
             if(tick4) dustAround(unit, gc, 1);
             if((Time.time + unit.id) % 10f < Time.delta) debrisFx.at(x, y, 0.35f, gc, size);
             if(!down && crossed(p0, p1, 0.92f)) {
@@ -484,7 +615,6 @@ public class BurrowUnitType extends XenoUnitType {
             if(crossed(p0, p1, UP_LAND)) {
                 impactFx.at(x, y, 1.3f, gc, size);
                 debrisFx.at(x, y, 1.0f, gc, size);
-                craterFx.at(x, y, 0.8f, gc, size);
                 dustAround(unit, gc, 4);
                 Effect.shake((5f + size * 0.2f) * leapShake, 22f, x, y);
             }

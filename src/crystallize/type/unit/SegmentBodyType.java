@@ -10,6 +10,7 @@ public class SegmentBodyType extends XenoUnitType {
     public SegmentBodyType(String name) {
         super(name);
         playerControllable = false;
+        deathSoundVolume = 0.4f; 
         aiController = SegmentBodyAI::new;
         controller = u -> new SegmentBodyAI();
     }
