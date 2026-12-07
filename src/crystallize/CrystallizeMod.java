@@ -78,6 +78,7 @@ public class CrystallizeMod extends Mod {
     public void init() {
         CrystShaders.init();
         CrystMenu.init();
+        GameplayConfig.init();
 
         Events.on(SectorCaptureEvent.class, event -> {
             if(Vars.state.isCampaign() && Vars.state.rules.planet == CrystPlanets.virelith) {
