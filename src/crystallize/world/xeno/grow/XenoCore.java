@@ -18,6 +18,7 @@ import mindustry.entities.Effect;
 import mindustry.entities.TargetPriority;
 import mindustry.gen.Building;
 import mindustry.gen.Groups;
+import mindustry.gen.Unit;
 import mindustry.type.StatusEffect;
 import mindustry.type.UnitType;
 import mindustry.world.Block;
@@ -38,6 +39,8 @@ public class XenoCore extends XenoBlock {
     public float miteRadius = 30f;
     public int mites = 4;
     public boolean miteOnDeath = true;
+    
+    public float miteFreezeTime = 60f;
 
     public Block rootType = Blocks.conveyor;
     public float growPower = 0.1f;
@@ -80,7 +83,8 @@ public class XenoCore extends XenoBlock {
                 spawnX = x + rad * Mathf.cosDeg(rot),
                 spawnY = y + rad * Mathf.sinDeg(rot);
 
-                miteType.spawn(team, spawnX, spawnY);
+                Unit mite = miteType.spawn(team, spawnX, spawnY);
+                if(mite != null && miteFreezeTime > 0f) mite.apply(StatusEffects.unmoving, miteFreezeTime);
             }
         }
 
