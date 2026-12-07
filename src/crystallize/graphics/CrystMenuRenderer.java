@@ -43,7 +43,6 @@ public class CrystMenuRenderer implements Disposable {
     private final Seq<FloorPass> floorPasses = new Seq<>();
     private final CrystMenuWeather weather;
 
-    
     private static class FloorPass {
         final CacheLayer layer;
         final int cache;
@@ -273,7 +272,6 @@ public class CrystMenuRenderer implements Disposable {
         mat.set(Draw.proj());
         Draw.flush();
 
-        
         Camera prevCamera = Core.camera;
         Core.camera = camera;
         try {

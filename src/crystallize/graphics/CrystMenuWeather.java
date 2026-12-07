@@ -25,42 +25,23 @@ import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 
-
-
-
-
-
-
-
 public class CrystMenuWeather {
-    
     private static final String PREFIX = MenuConfig.MOD_NAME + "-menu-";
 
-    
     private static final ObjectMap<String, Weather> defined = new ObjectMap<>();
 
     private static final String[] SPEC_KEYS = {"type", "intensity", "opacity", "fade", "windX", "windY", "sound"};
 
-    
     public static class Spec {
         public Weather weather;
-        
         public float intensity = 0f;
-        
         public float opacity = 1f;
-        
         public float fade = 0f;
-        
         public float windX = 0f, windY = 0f;
-        
         public boolean sound = false;
     }
 
-    
-    
-    
 
-    
     public static void loadDefinitions(Jval obj) {
         if(obj == null) return;
         if(!obj.isObject()) {
@@ -113,7 +94,6 @@ public class CrystMenuWeather {
         return w;
     }
 
-    
     private static Weather create(String key, String baseName) throws Exception {
         String name = PREFIX + key;
 
@@ -188,7 +168,6 @@ public class CrystMenuWeather {
             Color old = (Color)f.get(w);
             Color neu = Color.valueOf(v.asString());
             f.set(w, neu);
-            
             if(w instanceof ParticleWeather p && name.equals("color") && p.noiseColor == old) p.noiseColor = neu;
         }else if(t == Sound.class && v.isString()) {
             f.set(w, sound(v.asString()));
@@ -215,7 +194,6 @@ public class CrystMenuWeather {
         return Vars.tree.loadSound(name);
     }
 
-    
     public static Weather resolve(String name) {
         if(name == null) return null;
         Weather w = defined.get(name);
@@ -224,7 +202,6 @@ public class CrystMenuWeather {
         return c instanceof Weather ww ? ww : null;
     }
 
-    
     public static Spec readSpec(Jval j) {
         if(j == null || !j.isObject()) return null;
 
@@ -262,9 +239,6 @@ public class CrystMenuWeather {
         return v != null && v.isNumber() ? v.asFloat() : def;
     }
 
-    
-    
-    
 
     private static class Entry {
         final Spec spec;
@@ -272,7 +246,6 @@ public class CrystMenuWeather {
 
         Entry(Spec spec) {
             this.spec = spec;
-            
             state = spec.weather.type.get();
             state.weather = spec.weather;
             state.intensity = spec.intensity;
@@ -312,12 +285,10 @@ public class CrystMenuWeather {
         }
     }
 
-    
     public void drawUnder() {
         for(Entry e : entries) draw(e, false);
     }
 
-    
     public void drawOver() {
         for(Entry e : entries) draw(e, true);
     }

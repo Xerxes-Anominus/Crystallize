@@ -17,7 +17,6 @@ public class MenuConfig {
     public static final String MOD_NAME = "crystallize";
     public static final String PATH = "menu/menu.hjson";
 
-    
     public static boolean printLog = false;
 
     public static void info(String text, Object... args) {
@@ -55,7 +54,6 @@ public class MenuConfig {
         public boolean liquid = false;
         public final Seq<Block> floors = new Seq<>();
     }
-    
     
     public boolean hasTerrain() {
         return !primary.isEmpty() || !secondary.isEmpty();
@@ -103,7 +101,6 @@ public class MenuConfig {
             c.name = j.has("name") && j.get("name").isString() ? j.get("name").asString() : "";
             c.weight = Math.max(0f, num(j, "weight", 0f));
             try { c.readBackground(j.get("background")); } catch(Throwable t) { Log.err("[Crystallize] menu.hjson: background error in " + c.name, t); }
-            
             try { c.readWeather(j.get("weather")); } catch(Throwable t) { Log.err("[Crystallize] menu.hjson: weather error in " + c.name, t); }
             c.logoScale = logo.logoScale;
             c.logoSpeed = logo.logoSpeed;
