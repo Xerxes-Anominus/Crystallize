@@ -7,9 +7,11 @@ import arc.struct.Seq;
 import arc.util.Eachable;
 import arc.util.Nullable;
 import arc.util.Tmp;
+import crystallize.graphics.CrystGradient;
 import crystallize.world.xeno.defense.XenoTurret;
 import crystallize.world.xeno.defense.XenoTurret.XenoTurretBuild;
 import mindustry.entities.part.DrawPart;
+import mindustry.entities.part.RegionPart;
 import mindustry.entities.units.BuildPlan;
 import mindustry.gen.Building;
 import mindustry.graphics.Drawf;
@@ -76,15 +78,38 @@ public class DrawXenoTurret extends DrawBlock {
     public TextureRegion[] icons(Block block) {
         return top.found() ? new TextureRegion[]{base, preview, top} : new TextureRegion[]{base, preview};
     }
+    
+    protected void rect(XenoTurret turret, String key, TextureRegion region, float x, float y, float rot, float cx, float cy) {
+        CrystGradient g = turret.gradientFor(key);
+        if (g == null) {
+            Draw.rect(region, x, y, rot);
+        } else {
+            g.draw(region, x, y, rot, cx, cy, turret.size * 8f);
+        }
+    }
+    
+    protected void drawPart(XenoTurret turret, DrawPart part, int index, DrawPart.PartParams params, float cx, float cy, float rot) {
+        String byIndex = "part" + index;
+        String bySuffix = part instanceof RegionPart rp && !rp.suffix.isEmpty() ? rp.suffix : byIndex;
+
+        CrystGradient g = turret.gradientFor(byIndex, bySuffix, "parts");
+        if (g == null || !CrystGradient.canShade()) {
+            part.draw(params);
+            return;
+        }
+        g.shadePart(part, params, Draw.z(), cx, cy, rot, turret.size * 8f);
+    }
 
     @Override
     public void drawPlan(Block block, BuildPlan plan, Eachable<BuildPlan> list) {
         float rot = block.rotate ? plan.rotation * 90f - 90f : 0f;
+        XenoTurret turret = (XenoTurret) block;
+        float px = plan.drawx(), py = plan.drawy();
 
-        Draw.rect(base, plan.drawx(), plan.drawy());
-        Draw.rect(preview, plan.drawx(), plan.drawy(), rot);
+        rect(turret, "base", base, px, py, 0f, px, py);
+        rect(turret, "body", preview, px, py, rot, px, py);
         if (top.found()) {
-            Draw.rect(top, plan.drawx(), plan.drawy(), rot);
+            rect(turret, "top", top, px, py, rot, px, py);
         }
     }
 
@@ -95,7 +120,7 @@ public class DrawXenoTurret extends DrawBlock {
 
         float rx = tb.recoilOffset.x, ry = tb.recoilOffset.y;
 
-        Draw.rect(base, build.x, build.y);
+        rect(turret, "base", base, build.x, build.y, 0f, build.x, build.y);
         Draw.color();
 
         Draw.z(shadowLayer);
@@ -119,9 +144,10 @@ public class DrawXenoTurret extends DrawBlock {
                     tb.heat, tb.curRecoil, tb.charge,
                     tb.x + rx, tb.y + ry, tb.turretRotation);
 
-            for (var part : parts) {
+            for (int i = 0; i < parts.size; i++) {
+                var part = parts.get(i);
                 params.setRecoil(tb.curRecoil);
-                part.draw(params);
+                drawPart(turret, part, i, params, build.x, build.y, tb.drawrot());
             }
         }
     }
@@ -130,7 +156,7 @@ public class DrawXenoTurret extends DrawBlock {
         float x = build.x + build.recoilOffset.x, y = build.y + build.recoilOffset.y;
 
         if (block.region.found()) {
-            Draw.rect(block.region, x, y, build.drawrot());
+            rect(block, "body", block.region, x, y, build.drawrot(), build.x, build.y);
         }
 
         if (liquid.found() && build.liquids != null) {
@@ -141,7 +167,7 @@ public class DrawXenoTurret extends DrawBlock {
         }
 
         if (top.found()) {
-            Draw.rect(top, x, y, build.drawrot());
+            rect(block, "top", top, x, y, build.drawrot(), build.x, build.y);
         }
     }
 
