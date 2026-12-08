@@ -1,5 +1,4 @@
 package crystallize.graphics;
-
 import arc.Core;
 import arc.audio.Sound;
 import arc.graphics.Color;
@@ -20,18 +19,13 @@ import mindustry.type.Liquid;
 import mindustry.type.StatusEffect;
 import mindustry.type.Weather;
 import mindustry.type.weather.ParticleWeather;
-
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
-
 public class CrystMenuWeather {
     private static final String PREFIX = MenuConfig.MOD_NAME + "-menu-";
-
     private static final ObjectMap<String, Weather> defined = new ObjectMap<>();
-
     private static final String[] SPEC_KEYS = {"type", "intensity", "opacity", "fade", "windX", "windY", "sound"};
-
     public static class Spec {
         public Weather weather;
         public float intensity = 0f;
@@ -40,15 +34,12 @@ public class CrystMenuWeather {
         public float windX = 0f, windY = 0f;
         public boolean sound = false;
     }
-
-
     public static void loadDefinitions(Jval obj) {
         if(obj == null) return;
         if(!obj.isObject()) {
             Log.warn("[Crystallize] menu.hjson: 'weathers' must be an object, skipped.");
             return;
         }
-
         for(var entry : obj.asObject()) {
             String key = entry.key;
             try {
@@ -59,30 +50,25 @@ public class CrystMenuWeather {
             }
         }
     }
-
     private static Weather define(String key, Jval j) throws Exception {
         if(j == null || !j.isObject()) {
             Log.warn("[Crystallize] menu.hjson: weather '@' must be an object, skipped.", key);
             return null;
         }
-
         Jval baseVal = j.get("base");
         if(baseVal == null || !baseVal.isString()) {
             Log.warn("[Crystallize] menu.hjson: weather '@' has no 'base' (a weather name or class like ParticleWeather / RainWeather), skipped.", key);
             return null;
         }
         String baseName = baseVal.asString();
-
         Weather w = create(key, baseName);
         if(w == null) return null;
-
         for(var field : j.asObject()) {
             if(field.key.equals("base")) continue;
             if(!setField(w, field.key, field.value)) {
                 Log.warn("[Crystallize] menu.hjson: weather '@': cannot set '@' (unknown field or unsupported value).", key, field.key);
             }
         }
-
         try {
             w.load();
             if(w instanceof ParticleWeather p && p.drawNoise && Core.assets != null) {
@@ -93,13 +79,10 @@ public class CrystMenuWeather {
         }
         return w;
     }
-
     private static Weather create(String key, String baseName) throws Exception {
         String name = PREFIX + key;
-
         Content existing = Vars.content.getByName(ContentType.weather, name);
         if(existing instanceof Weather w) return w;
-
         Content baseContent = MenuConfig.find(ContentType.weather, baseName);
         if(baseContent instanceof Weather base) {
             Weather copy = instantiate(base.getClass(), name);
@@ -116,14 +99,11 @@ public class CrystMenuWeather {
             }
             return copy;
         }
-
         Class<?> cls = ClassMap.classes.get(baseName);
         if(cls != null && Weather.class.isAssignableFrom(cls)) return instantiate(cls, name);
-
         Log.warn("[Crystallize] menu.hjson: weather '@': base '@' is neither a weather nor a Weather class, skipped.", key, baseName);
         return null;
     }
-
     private static Weather instantiate(Class<?> cls, String name) throws Exception {
         for(Class<?> c = cls; c != null && Weather.class.isAssignableFrom(c); c = c.getSuperclass()) {
             try {
@@ -135,7 +115,6 @@ public class CrystMenuWeather {
         }
         throw new IllegalArgumentException("no (String) constructor in " + cls.getName());
     }
-
     private static Field findField(Class<?> cls, String name) {
         for(Class<?> c = cls; c != null && Weather.class.isAssignableFrom(c); c = c.getSuperclass()) {
             try {
@@ -150,12 +129,10 @@ public class CrystMenuWeather {
         }
         return null;
     }
-
     private static boolean setField(Weather w, String name, Jval v) throws Exception {
         Field f = findField(w.getClass(), name);
         if(f == null || v == null) return false;
         Class<?> t = f.getType();
-
         if(t == float.class && v.isNumber()) {
             f.setFloat(w, v.asFloat());
         }else if(t == int.class && v.isNumber()) {
@@ -184,7 +161,6 @@ public class CrystMenuWeather {
         }
         return true;
     }
-
     private static Sound sound(String name) {
         try {
             Object o = Sounds.class.getField(name).get(null);
@@ -193,7 +169,6 @@ public class CrystMenuWeather {
         }
         return Vars.tree.loadSound(name);
     }
-
     public static Weather resolve(String name) {
         if(name == null) return null;
         Weather w = defined.get(name);
@@ -201,16 +176,13 @@ public class CrystMenuWeather {
         Content c = MenuConfig.find(ContentType.weather, name);
         return c instanceof Weather ww ? ww : null;
     }
-
     public static Spec readSpec(Jval j) {
         if(j == null || !j.isObject()) return null;
-
         for(var entry : j.asObject()) {
             boolean known = false;
             for(String k : SPEC_KEYS) if(k.equals(entry.key)) { known = true; break; }
             if(!known) Log.warn("[Crystallize] menu.hjson: weather entry has unknown key '@' (valid: type, intensity, opacity, fade, windX, windY, sound).", entry.key);
         }
-
         Jval type = j.get("type");
         if(type == null || !type.isString()) {
             Log.warn("[Crystallize] menu.hjson: weather entry has no 'type', skipped.");
@@ -221,7 +193,6 @@ public class CrystMenuWeather {
             Log.warn("[Crystallize] menu.hjson: weather '@' not found, skipped.", type.asString());
             return null;
         }
-
         Spec s = new Spec();
         s.weather = w;
         s.intensity = Mathf.clamp(num(j, "intensity", s.intensity));
@@ -233,17 +204,13 @@ public class CrystMenuWeather {
         if(snd != null && snd.isBoolean()) s.sound = snd.asBool();
         return s;
     }
-
     private static float num(Jval j, String key, float def) {
         Jval v = j.get(key);
         return v != null && v.isNumber() ? v.asFloat() : def;
     }
-
-
     private static class Entry {
         final Spec spec;
         final WeatherState state;
-
         Entry(Spec spec) {
             this.spec = spec;
             state = spec.weather.type.get();
@@ -254,9 +221,7 @@ public class CrystMenuWeather {
             state.windVector.set(spec.windX, spec.windY);
         }
     }
-
     private final Seq<Entry> entries = new Seq<>();
-
     public CrystMenuWeather(Seq<Spec> specs) {
         for(Spec s : specs) {
             try {
@@ -266,11 +231,9 @@ public class CrystMenuWeather {
             }
         }
     }
-
     public boolean isEmpty() {
         return entries.isEmpty();
     }
-
     public void update() {
         for(Entry e : entries) {
             if(e.spec.fade > 0f) {
@@ -284,18 +247,14 @@ public class CrystMenuWeather {
             }
         }
     }
-
     public void drawUnder() {
         for(Entry e : entries) draw(e, false);
     }
-
     public void drawOver() {
         for(Entry e : entries) draw(e, true);
     }
-
     private void draw(Entry e, boolean over) {
         if(e.state.intensity <= 0f || e.state.opacity <= 0.0001f) return;
-
         Draw.color();
         Draw.alpha(e.state.opacity * e.spec.weather.opacityMultiplier);
         try {
@@ -307,7 +266,6 @@ public class CrystMenuWeather {
         }
         Draw.reset();
     }
-
     public void dispose() {
         for(Entry e : entries) Pools.free(e.state);
         entries.clear();

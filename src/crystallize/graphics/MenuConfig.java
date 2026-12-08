@@ -1,5 +1,4 @@
 package crystallize.graphics;
-
 import arc.files.Fi;
 import arc.graphics.Color;
 import arc.math.Mathf;
@@ -12,26 +11,19 @@ import mindustry.ctype.ContentType;
 import mindustry.world.Block;
 import mindustry.world.blocks.environment.Floor;
 import mindustry.world.blocks.environment.OverlayFloor;
-
 public class MenuConfig {
     public static final String MOD_NAME = "crystallize";
     public static final String PATH = "menu/menu.hjson";
-
     public static boolean printLog = false;
-
     public static void info(String text, Object... args) {
         if(printLog) Log.info(text, args);
     }
-
     public static void debug(String text, Object... args) {
         if(printLog) Log.debug(text, args);
     }
-    
     public String name = "";
     public float weight = 0f;
-
     public float darkness = 0f;
-    
     public final Seq<Block[]> primary = new Seq<>();
     public final Seq<Block[]> secondary = new Seq<>();
     public final Seq<Block> ores = new Seq<>();
@@ -39,13 +31,11 @@ public class MenuConfig {
     public final Seq<Pool> pools = new Seq<>();
     public final Seq<Decor> decor = new Seq<>();
     public final Seq<CrystMenuWeather.Spec> weather = new Seq<>();
-    
     public static class Pool {
         public Block floor, shore;
         public float threshold = 1f, shoreWidth = 0f, scale = 0f;
         public boolean carve = false;
     }
-    
     public static class Decor {
         public Block block;
         public float chance = 0f;
@@ -54,17 +44,14 @@ public class MenuConfig {
         public boolean liquid = false;
         public final Seq<Block> floors = new Seq<>();
     }
-    
     public boolean hasTerrain() {
         return !primary.isEmpty() || !secondary.isEmpty();
     }
-
     public float logoScale = 0.36f;
     public float logoSpeed = 0.15f;
     public float logoSpan = 1f;
     public float logoAngle = 0f;
     public final Seq<Color> logoColors = new Seq<>();
-    
     public static Seq<MenuConfig> loadAll() {
         Jval root = null;
         try {
@@ -74,19 +61,15 @@ public class MenuConfig {
         } catch(Throwable t) {
             Log.err("[Crystallize] read error " + PATH + ", normal config used.", t);
         }
-
         printLog = false;
         if(root != null && root.isObject()) printLog = bool(root, "printLog", false);
-
         if(root != null && root.isObject()) {
             try { CrystMenuWeather.loadDefinitions(root.get("weathers")); } catch(Throwable t) { Log.err("[Crystallize] menu.hjson: weathers error.", t); }
         }
-
         MenuConfig logo = new MenuConfig();
         Seq<Jval> setupJson = new Seq<>();
         if(root != null && root.isObject()) {
             try { logo.readLogo(root.get("logo")); } catch(Throwable t) { Log.err("[Crystallize] menu.hjson: logo error.", t); }
-
             Jval list = root.get("setups");
             if(list != null && list.isArray()) {
                 for(Jval v : list.asArray()) if(v.isObject()) setupJson.add(v);
@@ -94,7 +77,6 @@ public class MenuConfig {
             if(setupJson.isEmpty()) setupJson.add(root);
         }
         if(setupJson.isEmpty()) setupJson.add(Jval.newObject());
-
         Seq<MenuConfig> out = new Seq<>();
         for(Jval j : setupJson) {
             MenuConfig c = new MenuConfig();
@@ -112,7 +94,6 @@ public class MenuConfig {
         }
         return out;
     }
-    
     public static MenuConfig pick(Seq<MenuConfig> all) {
         float total = 0f;
         for(MenuConfig c : all) total += c.weight;
@@ -124,7 +105,6 @@ public class MenuConfig {
         }
         return all.peek();
     }
-
     private void readBackground(Jval j) {
         if(j == null || !j.isObject()) return;
         darkness = num(j, "darkness", darkness);
@@ -142,7 +122,6 @@ public class MenuConfig {
             }
         }
     }
-
     private void readPools(Jval arr) {
         if(arr == null || !arr.isArray()) return;
         for(Jval v : arr.asArray()) {
@@ -163,7 +142,6 @@ public class MenuConfig {
             pools.add(p);
         }
     }
-
     private void readWeather(Jval arr) {
         if(arr == null || !arr.isArray()) return;
         for(Jval v : arr.asArray()) {
@@ -171,7 +149,6 @@ public class MenuConfig {
             if(spec != null) weather.add(spec);
         }
     }
-
     private void readDecor(Jval arr) {
         if(arr == null || !arr.isArray()) return;
         for(Jval v : arr.asArray()) {
@@ -198,12 +175,10 @@ public class MenuConfig {
             decor.add(d);
         }
     }
-
     private static String str(Jval j, String key) {
         Jval v = j.get(key);
         return v != null && v.isString() ? v.asString() : null;
     }
-
     private void readLogo(Jval j) {
         if(j == null || !j.isObject()) return;
         logoScale = num(j, "scale", logoScale);
@@ -217,7 +192,6 @@ public class MenuConfig {
             }
         }
     }
-    
     private void readPairs(Jval arr, Seq<Block[]> out) {
         if(arr == null || !arr.isArray()) return;
         for(Jval pair : arr.asArray()) {
@@ -228,21 +202,17 @@ public class MenuConfig {
             else warnMissing("floor/wall", pair.toString());
         }
     }
-
     private static void warnMissing(String kind, String name) {
         Log.warn("[Crystallize] menu.hjson: not found @ '@', skipped.", kind, name);
     }
-
     private static float num(Jval j, String key, float def) {
         Jval v = j.get(key);
         return v != null && v.isNumber() ? v.asFloat() : def;
     }
-
     private static boolean bool(Jval j, String key, boolean def) {
         Jval v = j.get(key);
         return v != null && v.isBoolean() ? v.asBool() : def;
     }
-
     @SuppressWarnings("unchecked")
     public static <T extends Content> T find(ContentType type, String name) {
         if(name == null) return null;
@@ -250,7 +220,6 @@ public class MenuConfig {
         if(c == null) c = Vars.content.getByName(type, MOD_NAME + "-" + name);
         return (T)c;
     }
-
     private void applyFallbacks() {
         wallDarkness = Math.max(0f, Math.min(wallDarkness, 1f));
         if(logoColors.size < 2) {
