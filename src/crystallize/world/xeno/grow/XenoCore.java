@@ -1,4 +1,5 @@
 package crystallize.world.xeno.grow;
+
 import java.util.ArrayList;
 import java.util.List;
 import arc.math.Mathf;
@@ -23,43 +24,50 @@ import mindustry.world.Block;
 import mindustry.world.Tile;
 import mindustry.world.meta.BlockFlag;
 import mindustry.world.meta.BlockGroup;
+
 public class XenoCore extends XenoBlock {
-    private static final int[][] DIRS = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
     public XenoCore(String name) {
         super(name);
         flags = EnumSet.of(BlockFlag.core);
         group = BlockGroup.none;
         priority = TargetPriority.core;
     }
+    
     public UnitType miteType = UnitTypes.alpha;
     public float miteTime = 30f * 60f;
     public float miteRadius = 30f;
     public int mites = 4;
     public boolean miteOnDeath = true;
     public float miteFreezeTime = 60f;
+    
     public Block rootType = Blocks.conveyor;
     public float growPower = 0.1f;
     public float maxGrow = 10f;
-    public float growChance = 0.6f;
-    public int growTries = 6;
     public float growCostBase = 1f;
     public float growCostPerTile = 0.1f;
+    
     public float growCost(float cx, float cy, float wx, float wy) {
         float tiles = Mathf.dst(cx, cy, wx, wy) / Vars.tilesize;
         return Math.min(maxGrow, growCostBase + growCostPerTile * tiles);
     }
+    
     public StatusEffect infectStatus = StatusEffects.none;
     public float infectTime = 10f * 60f;
     public float infectRadius = 80f;
     public float infectChance = 0f;
     public boolean transmittable = false;
     public Effect infectEffect = Fx.none;
+    
     public class XenoCoreBuild extends XenoBuild {
         private float miteTimer;
         private float growPoint;
+        
         public List<Building> dependList = new ArrayList<>();
+        
         private int[] pending;
+        
         private boolean needInit = true;
+        
         public void spawnMite() {
             if(miteType == null || miteTime <= 0f) return;
             miteTimer += Time.delta;
@@ -67,6 +75,7 @@ public class XenoCore extends XenoBlock {
             miteTimer -= miteTime;
             miteType.spawn(team, x, y);
         }
+        
         public void spawnMiteOnDeath() {
             if(!miteOnDeath) return;
             if(miteType == null) return;
@@ -81,9 +90,11 @@ public class XenoCore extends XenoBlock {
                 if(mite != null && miteFreezeTime > 0f) mite.apply(StatusEffects.unmoving, miteFreezeTime);
             }
         }
+        
         public void growPoint() {
             growPoint = Math.min(growPoint + growPower, maxGrow);
         }
+        
         private boolean growable(float growX, float growY) {
             Tile t = Vars.world.tileWorld(growX, growY);
             if(t == null) return false;
@@ -93,42 +104,44 @@ public class XenoCore extends XenoBlock {
             if(t.floor().isLiquid) return false;
             return true;
         }
+        
         public void growing() {
+            int[][] dir = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
+
             int n = dependList.size();
-            if(n == 0) return;
             float minCost = Math.min(growCostBase, maxGrow);
-            for(int k = 0; k < growTries && growPoint >= minCost; k++) {
-                Building b = dependList.get(Mathf.random(n - 1));
-                if(b == null || !b.isValid()) continue;
-                if(!Mathf.chance(growChance)) continue;
+
+            for(int i = 0; i < n; i++) {
+                Building b = dependList.get(i);
+                if(!b.isValid()) continue;
+
                 float off = 8f * (b.block.size + 1) / 2f;
-                int[] order = {0, 1, 2, 3};
-                for(int i = 3; i > 0; i--) {
-                    int r = Mathf.random(i);
-                    int tmp = order[i];
-                    order[i] = order[r];
-                    order[r] = tmp;
-                }
+
                 for(int j = 0; j < 4; j++) {
-                    int[] d = DIRS[order[j]];
+                    if(growPoint < minCost) return;
+
                     float
-                    gx = b.x + off * d[0],
-                    gy = b.y + off * d[1];
+                    gx = b.x + off * dir[j][0],
+                    gy = b.y + off * dir[j][1];
+
                     if(!growable(gx, gy)) continue;
+
                     float cost = growCost(x, y, gx, gy);
                     if(growPoint < cost) continue;
+
                     Tile t = Vars.world.tileWorld(gx, gy);
                     t.setBlock(rootType, team);
                     if(t.build == null) continue;
+
                     dependList.add(t.build);
                     growPoint -= cost;
                     if(t.build instanceof XenoBuild gb) {
                         gb.owner = owner;
                     }
-                    break;                              
                 }
             }
         }
+
         public void grow() {
             if(rootType == null) return;
             dependList.removeIf(b -> b != this && !b.isValid());
@@ -136,6 +149,7 @@ public class XenoCore extends XenoBlock {
             growPoint();
             growing();
         }
+        
         private void initList() {
             if(!needInit) return;
             needInit = false;
@@ -152,6 +166,7 @@ public class XenoCore extends XenoBlock {
                 pending = null;
             }
         }
+        
         public void infect() {
             if(infectEffect == null) return;
             if(infectTime < 0f) return;
@@ -166,6 +181,7 @@ public class XenoCore extends XenoBlock {
                 }
             });
         }
+        
         public void removeOwner() {
             if(dependList.isEmpty()) return;
             for(int i = dependList.size() - 1; i >= 0; i--) {
@@ -174,12 +190,14 @@ public class XenoCore extends XenoBlock {
                 }
             }
         }
+        
         @Override
         public void created() {
             super.created();
             if(owner == null) owner = this;
             if(!dependList.contains(this)) dependList.add(0, this);
         }
+        
         @Override
         public void killed() {
             super.killed();
@@ -187,6 +205,7 @@ public class XenoCore extends XenoBlock {
             spawnMiteOnDeath();
             infect();
         }
+        
         @Override
         public void updateTile() {
             initList();
@@ -194,6 +213,7 @@ public class XenoCore extends XenoBlock {
             spawnMite();
             grow();
         }
+        
         @Override
         public void write(Writes w) {
             super.write(w);
@@ -208,6 +228,7 @@ public class XenoCore extends XenoBlock {
                 if(b != this && b.isValid()) w.i(b.tile.pos());
             }
         }
+        
         @Override
         public void read(Reads r, byte re) {
             super.read(r, re);
