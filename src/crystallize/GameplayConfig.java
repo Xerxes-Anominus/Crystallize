@@ -1,5 +1,4 @@
 package crystallize;
-
 import arc.Events;
 import arc.files.Fi;
 import arc.util.Log;
@@ -12,20 +11,16 @@ import mindustry.game.EventType.WorldLoadEvent;
 import mindustry.type.Weather;
 import mindustry.type.Weather.WeatherEntry;
 import mindustry.world.Block;
-
 public class GameplayConfig {
     public static final String PATH = "game/gameplay.hjson";
     private static final float TICKS = 60f;
-
     private static boolean printLog = false;
     private static Jval root;
-
     public static void init() {
         load();
         applySpikes();
         Events.on(WorldLoadEvent.class, e -> applyWeather());
     }
-
     private static void load() {
         root = null;
         try {
@@ -38,16 +33,13 @@ public class GameplayConfig {
         if(root != null && !root.isObject()) root = null;
         printLog = root != null && bool(root, "printLog", false);
     }
-
     private static void applySpikes() {
         if(root == null) return;
         Jval spikes = root.get("spikes");
         if(spikes == null || !spikes.isObject()) return;
-
         boolean enabled = bool(spikes, "enabled", true);
         Jval def = spikes.get("default");
         Jval types = spikes.get("types");
-
         try {
             for(Block b : Vars.content.blocks()) {
                 if(!(b instanceof XenoSpike s)) continue;
@@ -55,7 +47,6 @@ public class GameplayConfig {
                 if(!enabled) continue;
                 readSpike(s, def);
             }
-
             if(types != null && types.isObject()) {
                 for(var entry : types.asObject()) {
                     Block b = MenuConfig.find(ContentType.block, entry.key);
@@ -71,49 +62,38 @@ public class GameplayConfig {
             Log.err("[Crystallize] gameplay.hjson: spikes error.", t);
         }
     }
-
     private static void readSpike(XenoSpike s, Jval j) {
         if(j == null || !j.isObject()) return;
-
         s.autoSpawn = bool(j, "enabled", s.autoSpawn);
         s.spawnInterval = num(j, "interval", s.spawnInterval / TICKS) * TICKS;
         s.spawnPerInterval = (int)num(j, "perInterval", s.spawnPerInterval);
         s.spawnAttempts = (int)num(j, "attempts", s.spawnAttempts);
         s.maxSpikes = (int)num(j, "max", s.maxSpikes);
         s.avoidRadius = num(j, "avoidRadius", s.avoidRadius);
-
         if(printLog) {
             Log.info("[Crystallize] gameplay: @ auto=@ interval=@s per=@ attempts=@ max=@ avoid=@",
                 s.name, s.autoSpawn, s.spawnInterval / TICKS, s.spawnPerInterval, s.spawnAttempts, s.maxSpikes, s.avoidRadius);
         }
     }
-
     private static void applyWeather() {
         if(root == null) return;
         if(Vars.net.client() || Vars.state.isEditor()) return;
         if(Vars.state.getPlanet() != CrystPlanets.virelith) return;
-
         Jval w = root.get("weather");
         if(w == null || !w.isObject() || !bool(w, "enabled", true)) return;
-
         try {
             if(bool(w, "replaceDefault", false)) Vars.state.rules.weather.clear();
-
             Jval list = w.get("entries");
             if(list == null || !list.isArray()) return;
-
             for(Jval j : list.asArray()) {
                 if(!j.isObject()) continue;
-
                 String type = j.has("type") && j.get("type").isString() ? j.get("type").asString() : null;
                 Weather weather = MenuConfig.find(ContentType.weather, type);
                 if(weather == null) {
                     Log.warn("[Crystallize] gameplay.hjson: weather not found '@', skipped.", type);
                     continue;
                 }
-
                 if(Vars.state.rules.weather.contains(x -> x.weather == weather)) continue;
-
                 WeatherEntry e = new WeatherEntry(weather);
                 e.always = bool(j, "always", false);
                 e.intensity = num(j, "intensity", e.intensity);
@@ -122,7 +102,6 @@ public class GameplayConfig {
                 e.minDuration = num(j, "minDuration", e.minDuration / TICKS) * TICKS;
                 e.maxDuration = num(j, "maxDuration", e.maxDuration / TICKS) * TICKS;
                 e.cooldown = arc.math.Mathf.random(e.minFrequency, e.maxFrequency);
-
                 Vars.state.rules.weather.add(e);
                 if(printLog) Log.info("[Crystallize] gameplay: weather @ always=@", weather.name, e.always);
             }
@@ -130,12 +109,10 @@ public class GameplayConfig {
             Log.err("[Crystallize] gameplay.hjson: weather error.", t);
         }
     }
-
     private static float num(Jval j, String key, float def) {
         Jval v = j.get(key);
         return v != null && v.isNumber() ? v.asFloat() : def;
     }
-
     private static boolean bool(Jval j, String key, boolean def) {
         Jval v = j.get(key);
         return v != null && v.isBoolean() ? v.asBool() : def;

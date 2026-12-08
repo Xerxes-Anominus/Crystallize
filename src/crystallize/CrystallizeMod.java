@@ -1,5 +1,4 @@
 package crystallize;
-
 import arc.Events;
 import crystallize.ai.MiteAI;
 import crystallize.ai.SegmentBodyAI;
@@ -32,7 +31,6 @@ import mindustry.Vars;
 import mindustry.game.EventType.SectorCaptureEvent;
 import mindustry.mod.ClassMap;
 import mindustry.mod.Mod;
-
 public class CrystallizeMod extends Mod {
     public CrystallizeMod() {
         put("XenoBlock", XenoBlock.class);
@@ -46,40 +44,31 @@ public class CrystallizeMod extends Mod {
         put("XenoMender", XenoMender.class);
         put("XenoTurret", XenoTurret.class);
         put("XenoWeather", XenoWeather.class);
-
         put("RampDrill", RampDrill.class);
         put("LandMine", LandMine.class);
         put("TileRadar", TileRadar.class);
-
         put("XenoUnitType", XenoUnitType.class);
         put("MiteUnitType", MiteUnitType.class);
         put("StealthUnitType", StealthUnitType.class);
         put("BurrowUnitType", BurrowUnitType.class);
         put("SegmentUnitType", SegmentUnitType.class);
         put("SegmentBodyType", SegmentBodyType.class);
-
         put("MiteAI", MiteAI.class);
         put("StealthAI", StealthAI.class);
         put("SegmentBodyAI", SegmentBodyAI.class);
-
         put("DrawXenoTurret", DrawXenoTurret.class);
-
         put("InfectEffect", InfectEffect.class);
-
         MiteAI.MitePathfinder.addonFieldTypes();
     }
-
     @Override
     public void loadContent() {
         CrystPlanets.load();
     }
-
     @Override
     public void init() {
         CrystShaders.init();
         CrystMenu.init();
         GameplayConfig.init();
-
         Events.on(SectorCaptureEvent.class, event -> {
             if(Vars.state.isCampaign() && Vars.state.rules.planet == CrystPlanets.virelith) {
                 Vars.state.rules.waveSending = false;
@@ -90,7 +79,6 @@ public class CrystallizeMod extends Mod {
             }
         });
     }
-
     private void put(String key, Class<?> value) {
         ClassMap.classes.put(key, value);
     }
