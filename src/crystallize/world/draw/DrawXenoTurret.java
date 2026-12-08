@@ -40,19 +40,16 @@ public class DrawXenoTurret extends DrawBlock {
     public void load(Block block) {
         if (!(block instanceof XenoTurret))
             throw new ClassCastException("DrawXenoTurret can only be used for XenoTurret.");
-
         preview = Core.atlas.find(block.name + "-preview", block.region);
         outline = Core.atlas.find(block.name + "-outline");
         liquid = Core.atlas.find(block.name + "-liquid");
         top = Core.atlas.find(block.name + "-top");
         heat = Core.atlas.find(block.name + "-heat");
         base = Core.atlas.find(block.name + "-base");
-
         for (var part : parts) {
             part.turretShading = true;
             part.load(block.name);
         }
-
         if (!base.found() && block.minfo.mod != null)
             base = Core.atlas.find(block.minfo.mod.name + "-" + basePrefix + "block-" + block.size);
         if (!base.found())
@@ -64,13 +61,11 @@ public class DrawXenoTurret extends DrawBlock {
         for (var part : parts) {
             part.getOutlines(out);
         }
-
         if (block.region.found() && !(block.outlinedIcon > 0
                 && block.outlinedIcon < block.getGeneratedIcons().length
                 && block.getGeneratedIcons()[block.outlinedIcon].equals(block.region))) {
             out.add(block.region);
         }
-
         block.resetGeneratedIcons();
     }
 
@@ -78,7 +73,7 @@ public class DrawXenoTurret extends DrawBlock {
     public TextureRegion[] icons(Block block) {
         return top.found() ? new TextureRegion[]{base, preview, top} : new TextureRegion[]{base, preview};
     }
-    
+
     protected void rect(XenoTurret turret, String key, TextureRegion region, float x, float y, float rot, float cx, float cy) {
         CrystGradient g = turret.gradientFor(key);
         if (g == null) {
@@ -87,11 +82,10 @@ public class DrawXenoTurret extends DrawBlock {
             g.draw(region, x, y, rot, cx, cy, turret.size * 8f);
         }
     }
-    
+
     protected void drawPart(XenoTurret turret, DrawPart part, int index, DrawPart.PartParams params, float cx, float cy, float rot) {
         String byIndex = "part" + index;
         String bySuffix = part instanceof RegionPart rp && !rp.suffix.isEmpty() ? rp.suffix : byIndex;
-
         CrystGradient g = turret.gradientFor(byIndex, bySuffix, "parts");
         if (g == null || !CrystGradient.canShade()) {
             part.draw(params);
@@ -105,7 +99,6 @@ public class DrawXenoTurret extends DrawBlock {
         float rot = block.rotate ? plan.rotation * 90f - 90f : 0f;
         XenoTurret turret = (XenoTurret) block;
         float px = plan.drawx(), py = plan.drawy();
-
         rect(turret, "base", base, px, py, 0f, px, py);
         rect(turret, "body", preview, px, py, rot, px, py);
         if (top.found()) {
@@ -117,33 +110,25 @@ public class DrawXenoTurret extends DrawBlock {
     public void draw(Building build) {
         XenoTurret turret = (XenoTurret) build.block;
         XenoTurretBuild tb = (XenoTurretBuild) build;
-
         float rx = tb.recoilOffset.x, ry = tb.recoilOffset.y;
-
         rect(turret, "base", base, build.x, build.y, 0f, build.x, build.y);
         Draw.color();
-
         Draw.z(shadowLayer);
         Drawf.shadow(preview, build.x + rx - turret.elevation, build.y + ry - turret.elevation, tb.drawrot());
-
         Draw.z(turretLayer);
-
         drawTurret(turret, tb);
         drawHeat(turret, tb);
-
         if (parts.size > 0) {
             if (outline.found()) {
                 Draw.z(turretLayer - 0.01f);
                 Draw.rect(outline, build.x + rx, build.y + ry, tb.drawrot());
                 Draw.z(turretLayer);
             }
-
             float progress = tb.progress();
             var params = DrawPart.params.set(
                     tb.shootWarmup, 1f - progress, 1f - progress,
                     tb.heat, tb.curRecoil, tb.charge,
                     tb.x + rx, tb.y + ry, tb.turretRotation);
-
             for (int i = 0; i < parts.size; i++) {
                 var part = parts.get(i);
                 params.setRecoil(tb.curRecoil);
@@ -154,18 +139,15 @@ public class DrawXenoTurret extends DrawBlock {
 
     public void drawTurret(XenoTurret block, XenoTurretBuild build) {
         float x = build.x + build.recoilOffset.x, y = build.y + build.recoilOffset.y;
-
         if (block.region.found()) {
             rect(block, "body", block.region, x, y, build.drawrot(), build.x, build.y);
         }
-
         if (liquid.found() && build.liquids != null) {
             Liquid toDraw = liquidDraw == null ? build.liquids.current() : liquidDraw;
             Drawf.liquid(liquid, x, y,
                     build.liquids.get(toDraw) / block.liquidCapacity,
                     toDraw.color.write(Tmp.c1).a(1f), build.drawrot());
         }
-
         if (top.found()) {
             rect(block, "top", top, x, y, build.drawrot(), build.x, build.y);
         }
@@ -173,7 +155,6 @@ public class DrawXenoTurret extends DrawBlock {
 
     public void drawHeat(XenoTurret block, XenoTurretBuild build) {
         if (build.heat <= 0.00001f || !heat.found()) return;
-
         Drawf.additive(heat, block.heatColor.write(Tmp.c1).a(build.heat),
                 build.x + build.recoilOffset.x, build.y + build.recoilOffset.y,
                 build.drawrot(), heatLayer);
