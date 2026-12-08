@@ -1,4 +1,5 @@
 package crystallize;
+
 import arc.Events;
 import arc.files.Fi;
 import arc.util.Log;
@@ -11,16 +12,20 @@ import mindustry.game.EventType.WorldLoadEvent;
 import mindustry.type.Weather;
 import mindustry.type.Weather.WeatherEntry;
 import mindustry.world.Block;
+
 public class GameplayConfig {
     public static final String PATH = "game/gameplay.hjson";
     private static final float TICKS = 60f;
+
     private static boolean printLog = false;
     private static Jval root;
+
     public static void init() {
         load();
         applySpikes();
         Events.on(WorldLoadEvent.class, e -> applyWeather());
     }
+
     private static void load() {
         root = null;
         try {
@@ -33,6 +38,7 @@ public class GameplayConfig {
         if(root != null && !root.isObject()) root = null;
         printLog = root != null && bool(root, "printLog", false);
     }
+
     private static void applySpikes() {
         if(root == null) return;
         Jval spikes = root.get("spikes");
@@ -62,6 +68,7 @@ public class GameplayConfig {
             Log.err("[Crystallize] gameplay.hjson: spikes error.", t);
         }
     }
+
     private static void readSpike(XenoSpike s, Jval j) {
         if(j == null || !j.isObject()) return;
         s.autoSpawn = bool(j, "enabled", s.autoSpawn);
@@ -75,6 +82,7 @@ public class GameplayConfig {
                 s.name, s.autoSpawn, s.spawnInterval / TICKS, s.spawnPerInterval, s.spawnAttempts, s.maxSpikes, s.avoidRadius);
         }
     }
+
     private static void applyWeather() {
         if(root == null) return;
         if(Vars.net.client() || Vars.state.isEditor()) return;
@@ -109,10 +117,12 @@ public class GameplayConfig {
             Log.err("[Crystallize] gameplay.hjson: weather error.", t);
         }
     }
+
     private static float num(Jval j, String key, float def) {
         Jval v = j.get(key);
         return v != null && v.isNumber() ? v.asFloat() : def;
     }
+
     private static boolean bool(Jval j, String key, boolean def) {
         Jval v = j.get(key);
         return v != null && v.isBoolean() ? v.asBool() : def;

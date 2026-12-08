@@ -1,4 +1,5 @@
 package crystallize;
+
 import arc.graphics.Color;
 import arc.math.Mathf;
 import arc.math.Rand;
@@ -15,12 +16,14 @@ import mindustry.graphics.g3d.NoiseMesh;
 import mindustry.graphics.g3d.SunMesh;
 import mindustry.maps.generators.PlanetGenerator;
 import mindustry.type.Planet;
+
 public class CrystPlanets {
     public static Planet
     norus, redan, folust, arpun, virelith, zenda, benaut, sequo;
     private static final float BELT_CENTER = 49f;
     private static final float BELT_ORBIT_OFFSET = 0f;
     private static final float BELT_HALF_WIDTH = 2f;
+
     public static void load() {
         norus = new Planet("norus", null, 8f) {{
             localizedName = "Norus";
@@ -203,6 +206,7 @@ public class CrystPlanets {
         makeMoon("davar", "Davar", sequo, 0.18f, 10.8f, "a09890", "706860", 550);
         makeMoon("neris", "Neris", sequo, 0.30f, 12.8f, "d0c0e0", "a890c0", 560);
     }
+
     private static Planet makeMoon(String key, String display, Planet host, float size, float dist,
                                    String baseColor, String accentColor, int noiseSeed) {
         return new Planet(key, host, size) {{
@@ -219,6 +223,7 @@ public class CrystPlanets {
             );
         }};
     }
+
     private static GenericMesh makeSequoMesh(Planet p) {
         Color blue = Color.valueOf("2a5f86");
         Color purple = Color.valueOf("9f00ff");
@@ -240,7 +245,9 @@ public class CrystPlanets {
         }
         return new MultiMesh(meshes.toArray(GenericMesh.class));
     }
+
     private static final float ROCK_BUMP = 4f;
+
     private static GenericMesh makeRing(Planet host, int count, float inner, float outer, float thickness,
                                         float minSize, float maxSize, float tilt, int noiseSeed, String... palette) {
         Rand rand = new Rand(noiseSeed);

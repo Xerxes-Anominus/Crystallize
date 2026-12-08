@@ -1,4 +1,5 @@
 package crystallize;
+
 import arc.Events;
 import crystallize.ai.MiteAI;
 import crystallize.ai.SegmentBodyAI;
@@ -31,7 +32,9 @@ import mindustry.Vars;
 import mindustry.game.EventType.SectorCaptureEvent;
 import mindustry.mod.ClassMap;
 import mindustry.mod.Mod;
+
 public class CrystallizeMod extends Mod {
+
     public CrystallizeMod() {
         put("XenoBlock", XenoBlock.class);
         put("XenoCore", XenoCore.class);
@@ -60,10 +63,12 @@ public class CrystallizeMod extends Mod {
         put("InfectEffect", InfectEffect.class);
         MiteAI.MitePathfinder.addonFieldTypes();
     }
+
     @Override
     public void loadContent() {
         CrystPlanets.load();
     }
+
     @Override
     public void init() {
         CrystShaders.init();
@@ -79,6 +84,7 @@ public class CrystallizeMod extends Mod {
             }
         });
     }
+
     private void put(String key, Class<?> value) {
         ClassMap.classes.put(key, value);
     }
