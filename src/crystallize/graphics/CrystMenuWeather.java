@@ -1,4 +1,5 @@
 package crystallize.graphics;
+
 import arc.Core;
 import arc.audio.Sound;
 import arc.graphics.Color;
@@ -22,6 +23,7 @@ import mindustry.type.weather.ParticleWeather;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
+
 public class CrystMenuWeather {
     private static final String PREFIX = MenuConfig.MOD_NAME + "-menu-";
     private static final ObjectMap<String, Weather> defined = new ObjectMap<>();
@@ -34,6 +36,7 @@ public class CrystMenuWeather {
         public float windX = 0f, windY = 0f;
         public boolean sound = false;
     }
+
     public static void loadDefinitions(Jval obj) {
         if(obj == null) return;
         if(!obj.isObject()) {
@@ -50,6 +53,7 @@ public class CrystMenuWeather {
             }
         }
     }
+
     private static Weather define(String key, Jval j) throws Exception {
         if(j == null || !j.isObject()) {
             Log.warn("[Crystallize] menu.hjson: weather '@' must be an object, skipped.", key);
@@ -79,6 +83,7 @@ public class CrystMenuWeather {
         }
         return w;
     }
+
     private static Weather create(String key, String baseName) throws Exception {
         String name = PREFIX + key;
         Content existing = Vars.content.getByName(ContentType.weather, name);
@@ -104,6 +109,7 @@ public class CrystMenuWeather {
         Log.warn("[Crystallize] menu.hjson: weather '@': base '@' is neither a weather nor a Weather class, skipped.", key, baseName);
         return null;
     }
+
     private static Weather instantiate(Class<?> cls, String name) throws Exception {
         for(Class<?> c = cls; c != null && Weather.class.isAssignableFrom(c); c = c.getSuperclass()) {
             try {
@@ -115,6 +121,7 @@ public class CrystMenuWeather {
         }
         throw new IllegalArgumentException("no (String) constructor in " + cls.getName());
     }
+
     private static Field findField(Class<?> cls, String name) {
         for(Class<?> c = cls; c != null && Weather.class.isAssignableFrom(c); c = c.getSuperclass()) {
             try {
@@ -129,6 +136,7 @@ public class CrystMenuWeather {
         }
         return null;
     }
+
     private static boolean setField(Weather w, String name, Jval v) throws Exception {
         Field f = findField(w.getClass(), name);
         if(f == null || v == null) return false;
@@ -161,6 +169,7 @@ public class CrystMenuWeather {
         }
         return true;
     }
+
     private static Sound sound(String name) {
         try {
             Object o = Sounds.class.getField(name).get(null);
@@ -169,6 +178,7 @@ public class CrystMenuWeather {
         }
         return Vars.tree.loadSound(name);
     }
+
     public static Weather resolve(String name) {
         if(name == null) return null;
         Weather w = defined.get(name);
@@ -176,6 +186,7 @@ public class CrystMenuWeather {
         Content c = MenuConfig.find(ContentType.weather, name);
         return c instanceof Weather ww ? ww : null;
     }
+
     public static Spec readSpec(Jval j) {
         if(j == null || !j.isObject()) return null;
         for(var entry : j.asObject()) {
@@ -204,6 +215,7 @@ public class CrystMenuWeather {
         if(snd != null && snd.isBoolean()) s.sound = snd.asBool();
         return s;
     }
+
     private static float num(Jval j, String key, float def) {
         Jval v = j.get(key);
         return v != null && v.isNumber() ? v.asFloat() : def;
@@ -211,6 +223,7 @@ public class CrystMenuWeather {
     private static class Entry {
         final Spec spec;
         final WeatherState state;
+
         Entry(Spec spec) {
             this.spec = spec;
             state = spec.weather.type.get();
@@ -222,6 +235,7 @@ public class CrystMenuWeather {
         }
     }
     private final Seq<Entry> entries = new Seq<>();
+
     public CrystMenuWeather(Seq<Spec> specs) {
         for(Spec s : specs) {
             try {
@@ -231,9 +245,11 @@ public class CrystMenuWeather {
             }
         }
     }
+
     public boolean isEmpty() {
         return entries.isEmpty();
     }
+
     public void update() {
         for(Entry e : entries) {
             if(e.spec.fade > 0f) {
@@ -247,12 +263,15 @@ public class CrystMenuWeather {
             }
         }
     }
+
     public void drawUnder() {
         for(Entry e : entries) draw(e, false);
     }
+
     public void drawOver() {
         for(Entry e : entries) draw(e, true);
     }
+
     private void draw(Entry e, boolean over) {
         if(e.state.intensity <= 0f || e.state.opacity <= 0.0001f) return;
         Draw.color();
@@ -266,6 +285,7 @@ public class CrystMenuWeather {
         }
         Draw.reset();
     }
+
     public void dispose() {
         for(Entry e : entries) Pools.free(e.state);
         entries.clear();

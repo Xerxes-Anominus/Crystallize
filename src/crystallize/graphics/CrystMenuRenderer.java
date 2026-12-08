@@ -1,4 +1,5 @@
 package crystallize.graphics;
+
 import arc.Core;
 import arc.graphics.Blending;
 import arc.graphics.Camera;
@@ -27,24 +28,29 @@ import mindustry.world.blocks.environment.Floor;
 import mindustry.world.blocks.environment.StaticTree;
 import mindustry.world.blocks.environment.StaticWall;
 import static mindustry.Vars.*;
+
 public class CrystMenuRenderer implements Disposable {
     private final int width = !mobile ? 100 : 60, height = !mobile ? 50 : 40;
     private final MenuConfig cfg;
     private final Camera camera = new Camera();
     private final Mat mat = new Mat();
+
     private FrameBuffer shadows, darkBuf;
     private CacheBatch batch;
     private int cacheWall, cacheProps;
+
     private final Seq<FloorPass> floorPasses = new Seq<>();
     private final CrystMenuWeather weather;
     private static class FloorPass {
         final CacheLayer layer;
         final int cache;
+
         FloorPass(CacheLayer layer, int cache) {
             this.layer = layer;
             this.cache = cache;
         }
     }
+
     public CrystMenuRenderer(MenuConfig cfg) {
         this.cfg = cfg;
         weather = new CrystMenuWeather(cfg.weather);
@@ -53,15 +59,19 @@ public class CrystMenuRenderer implements Disposable {
         cache();
         MenuConfig.debug("[Crystallize] Time to generate menu: @", Time.elapsed());
     }
+
     private static boolean isWallOre(Block b) {
         return b instanceof Floor f && f.wallOre;
     }
+
     private static boolean isTerrainWall(Block b) {
         return b instanceof StaticWall && !(b instanceof StaticTree);
     }
+
     private static int darkness(Tile t) {
         return t.isDarkened() ? t.data : 0;
     }
+
     private void generate() {
         world.setGenerating(true);
         Tiles tiles = world.resize(width, height);
@@ -142,6 +152,7 @@ public class CrystMenuRenderer implements Disposable {
         world.addDarkness(tiles);
         world.setGenerating(false);
     }
+
     private void cache() {
         Draw.flush();
         Mat savedProj = new Mat().set(Draw.proj());
@@ -209,6 +220,7 @@ public class CrystMenuRenderer implements Disposable {
         cacheProps = batch.endCache();
         Core.batch = prev;
     }
+
     private void drawDarkness() {
         if(cfg.wallDarkness <= 0f) return;
         Draw.flush();
@@ -218,6 +230,7 @@ public class CrystMenuRenderer implements Disposable {
         width * tilesize, -height * tilesize);
         Draw.flush();
     }
+
     public void render() {
         float scaling = Math.max(Scl.scl(4f), Math.max(Core.graphics.getWidth() / ((width - 1f) * tilesize), Core.graphics.getHeight() / ((height - 1f) * tilesize)));
         camera.position.set(width * tilesize / 2f, height * tilesize / 2f);
@@ -253,6 +266,7 @@ public class CrystMenuRenderer implements Disposable {
         Fill.crect(0, 0, Core.graphics.getWidth(), Core.graphics.getHeight());
         Draw.color();
     }
+
     private void drawFloor() {
         boolean shaderLayers = renderer.animateWater;
         if(shaderLayers) renderer.effectBuffer.resizeCheck(Core.graphics.getWidth(), Core.graphics.getHeight());
@@ -264,6 +278,7 @@ public class CrystMenuRenderer implements Disposable {
             pass.layer.end();
         }
     }
+
     @Override
     public void dispose() {
         weather.dispose();

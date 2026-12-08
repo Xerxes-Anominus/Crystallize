@@ -1,4 +1,5 @@
 package crystallize.graphics;
+
 import arc.graphics.Color;
 import arc.graphics.Pixmap;
 import arc.graphics.Texture;
@@ -10,10 +11,12 @@ import arc.util.Log;
 import arc.util.Time;
 import mindustry.entities.part.DrawPart;
 import mindustry.entities.part.DrawPart.PartParams;
+
 public class CrystGradient {
     public static final String ANY = "*";
     private static final String[] DEFAULT_COLORS = {"59169C", "AE16D2", "F12DDB", "AE16D2"};
     private static final int LUT_SIZE = 256;
+
     public String part = ANY;
     public String[] colors;
     public float speed = 0.2f;
@@ -27,21 +30,28 @@ public class CrystGradient {
     private transient Color[] palette;
     private transient Texture lut;
     private transient float dx, dy, inv, shift, gshift;
+
     private static final Color tmp = new Color(), base = new Color();
     private static final float[] quad = new float[24];
+
     private static CrystGradient fallback;
+
     public CrystGradient() {
     }
+
     public static CrystGradient fallback() {
         if(fallback == null) fallback = new CrystGradient();
         return fallback;
     }
+
     public static CrystGradient find(Seq<CrystGradient> list, String key) {
         return find(list, key, null, null);
     }
+
     public static CrystGradient find(Seq<CrystGradient> list, String key1, String key2) {
         return find(list, key1, key2, null);
     }
+
     public static CrystGradient find(Seq<CrystGradient> list, String key1, String key2, String key3) {
         if(list != null) {
             CrystGradient g = match(list, key1);
@@ -52,6 +62,7 @@ public class CrystGradient {
         }
         return fallback();
     }
+
     private static CrystGradient match(Seq<CrystGradient> list, String key) {
         if(key == null) return null;
         for(int i = 0; i < list.size; i++) {
@@ -60,9 +71,11 @@ public class CrystGradient {
         }
         return null;
     }
+
     public static CrystGradient explicit(Seq<CrystGradient> list, String key) {
         return list == null ? null : match(list, key);
     }
+
     private void prepare() {
         if(palette != null) return;
         Seq<Color> out = new Seq<>();
@@ -80,6 +93,7 @@ public class CrystGradient {
         }
         palette = out.toArray(Color.class);
     }
+
     public Color at(float t, Color out) {
         prepare();
         int n = palette.length;
@@ -89,6 +103,7 @@ public class CrystGradient {
         int i = Math.min((int)p, n - 1);
         return out.set(palette[i]).lerp(palette[(i + 1) % n], p - i);
     }
+
     public Texture lut() {
         if(lut == null) {
             Pixmap pm = new Pixmap(LUT_SIZE, 1);
@@ -102,6 +117,7 @@ public class CrystGradient {
         }
         return lut;
     }
+
     private void setup(float cx, float cy, float rotation, float defSize) {
         prepare();
         float sz = size > 0f ? size : Math.max(defSize, 1f);
@@ -114,6 +130,7 @@ public class CrystGradient {
         double g = s + (local ? 0.0 : (cx * (double)dx + cy * (double)dy) * inv);
         gshift = (float)(g - Math.floor(g));
     }
+
     public void draw(TextureRegion region, float x, float y, float rotation, float cx, float cy, float defSize) {
         if(region == null || !region.found()) return;
         setup(cx, cy, rotation, defSize);
@@ -148,6 +165,7 @@ public class CrystGradient {
             }
         }
     }
+
     public void applyState(CrystShaders.GradState st, float cx, float cy, float rotation, float defSize) {
         setup(cx, cy, rotation, defSize);
         st.lut = lut();
@@ -159,9 +177,11 @@ public class CrystGradient {
         st.inv = inv;
         st.shift = gshift;
     }
+
     public static boolean canShade() {
         return CrystShaders.gradient != null;
     }
+
     public void shade(float z, float cx, float cy, float rotation, float defSize, Runnable body) {
         final float col = Draw.getColorPacked(), mix = Draw.getMixColorPacked();
         final CrystGradient self = this;
@@ -190,10 +210,12 @@ public class CrystGradient {
             }
         });
     }
+
     public void shadePart(DrawPart part, PartParams params, float z, float cx, float cy, float rotation, float defSize) {
         final PartParams p = copy(params);
         shade(z, cx, cy, rotation, defSize, () -> part.draw(p));
     }
+
     public static PartParams copy(PartParams s) {
         PartParams p = new PartParams();
         p.warmup = s.warmup;

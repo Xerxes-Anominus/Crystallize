@@ -1,4 +1,5 @@
 package crystallize.graphics;
+
 import arc.Core;
 import arc.graphics.Color;
 import arc.graphics.Gl;
@@ -10,14 +11,18 @@ import mindustry.Vars;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.IntBuffer;
+
 public class CrystShaders {
     public static HexShieldShader hexShield;
     public static CloakShader cloak;
     public static MoundShader mound;
     public static GradientShader gradient;
+
     public static final SceneGrab sceneGrab = new SceneGrab();
     public static final GradState grad = new GradState();
+
     public static boolean cloakActive = false;
+
     public static void init() {
         if(Vars.headless) return;
         try {
@@ -47,6 +52,7 @@ public class CrystShaders {
         public float cx, cy;
         public float dx = 1f, dy = 0f;
         public float inv = 0.1f, shift = 0f;
+
         void bindLut() {
             if(lut == null) return;
             lut.bind(2);
@@ -54,9 +60,11 @@ public class CrystShaders {
         }
     }
     public static class GradientShader extends Shader {
+
         public GradientShader() {
             super(Vars.tree.get("shaders/unitfx.vert"), Vars.tree.get("shaders/gradient.frag"));
         }
+
         @Override
         public void apply() {
             GradState g = grad;
@@ -71,16 +79,22 @@ public class CrystShaders {
     public static class SceneGrab {
         private Texture tex;
         private int texW, texH;
+
         private final IntBuffer vp = ByteBuffer.allocateDirect(16 * 4).order(ByteOrder.nativeOrder()).asIntBuffer();
+
         public float uMin, vMin, uMax, vMax;
         public float pxPerUnit = 1f;
+
         public int width() { return texW; }
+
         public int height() { return texH; }
+
         public void bind() {
             if(tex == null) return;
             tex.bind(1);
             Gl.activeTexture(Gl.texture0);
         }
+
         public boolean grab(float wx, float wy, float radius) {
             try {
                 vp.clear();
@@ -131,10 +145,13 @@ public class CrystShaders {
         public float flash = 0.4f;
         public float radius = 8f;
         public boolean hasScene = false;
+
         public final Color color = new Color(0.45f, 0.9f, 1f, 1f);
+
         public CloakShader() {
             super(Vars.tree.get("shaders/unitfx.vert"), Vars.tree.get("shaders/cloak.frag"));
         }
+
         @Override
         public void apply() {
             SceneGrab g = sceneGrab;
@@ -170,10 +187,13 @@ public class CrystShaders {
         public float power = 1f;
         public float speed = 0f;
         public float angle = 0f;
+
         public final Color color = new Color(0.4f, 0.33f, 0.25f, 1f);
+
         public MoundShader() {
             super(Vars.tree.get("shaders/unitfx.vert"), Vars.tree.get("shaders/mound.frag"));
         }
+
         @Override
         public void apply() {
             setUniformf("u_time", Time.time / 60f);
@@ -193,11 +213,14 @@ public class CrystShaders {
         public float cell = 12f;
         public float hit = 0f;
         public float health = 1f;
+
         public final Color color = new Color(1f, 1f, 1f, 1f);
         public final float[] hits = new float[16];
+
         public HexShieldShader() {
             super(Vars.tree.get("shaders/hexshield.vert"), Vars.tree.get("shaders/hexshield.frag"));
         }
+
         @Override
         public void apply() {
             setUniformf("u_time", Time.time / 60f);

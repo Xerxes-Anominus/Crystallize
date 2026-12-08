@@ -1,4 +1,5 @@
 package crystallize.graphics;
+
 import arc.Core;
 import arc.graphics.Color;
 import arc.graphics.g2d.Fill;
@@ -8,6 +9,7 @@ import arc.scene.Element;
 import arc.struct.Seq;
 import arc.util.Log;
 import arc.util.Time;
+
 public class CrystMenuBackground extends Element {
     public static final float RERENDER_SECONDS = 10f * 60f;
     private static final float CLOSE_SECONDS = 2.5f, OPEN_SECONDS = 2.5f;
@@ -21,8 +23,10 @@ public class CrystMenuBackground extends Element {
     private long renderedAt;
     public CrystMenuBackground(Seq<MenuConfig> setups) {
         this.setups = setups;
+
         create();
     }
+
     private void create() {
         MenuConfig cfg = MenuConfig.pick(setups);
         renderedAt = Time.millis();
@@ -37,6 +41,7 @@ public class CrystMenuBackground extends Element {
         renderer = new CrystMenuRenderer(cfg);
         phase = Phase.opening;
     }
+
     @Override
     public void draw() {
         if(renderer == null) {
@@ -84,6 +89,7 @@ public class CrystMenuBackground extends Element {
         renderer.render();
         if(open < 1f) drawIris(open);
     }
+
     private void drawIris(float open) {
         float w = Core.graphics.getWidth(), h = Core.graphics.getHeight();
         float cx = w / 2f, cy = h / 2f;
@@ -110,6 +116,7 @@ public class CrystMenuBackground extends Element {
                 cx + c0 * big, cy + s0 * big, black);
         }
     }
+
     private static void Draw_reset() {
         arc.graphics.g2d.Draw.reset();
     }

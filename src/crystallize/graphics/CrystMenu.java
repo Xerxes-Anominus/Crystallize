@@ -1,4 +1,5 @@
 package crystallize.graphics;
+
 import arc.Core;
 import arc.Events;
 import arc.graphics.Color;
@@ -21,12 +22,15 @@ import arc.util.Time;
 import arc.util.Tmp;
 import mindustry.Vars;
 import mindustry.game.EventType.ClientLoadEvent;
+
 public class CrystMenu {
     private static final String LOGO_BASE = "menu/logo_base.png";
     private static final String LOGO_MASK = "menu/logo_mask.png";
     private static final int SLICES = 96;
+
     private static MenuConfig cfg;
     private static Seq<MenuConfig> setups;
+
     public static void init() {
         if(Vars.headless) return;
         Events.on(ClientLoadEvent.class, e -> {
@@ -35,6 +39,7 @@ public class CrystMenu {
             findMenuGroupWhenReady(0);
         });
     }
+
     private static void findMenuGroupWhenReady(int attempt) {
         Group menu = findMenuGroup();
         if(menu == null) {
@@ -56,10 +61,12 @@ public class CrystMenu {
             Log.err("[Crystallize] cannot change menu logo.", t);
         }
     }
+
     private static Group findMenuGroup() {
         if(Vars.ui == null || Vars.ui.menuGroup == null) return null;
         return findMenuGroup(Vars.ui.menuGroup);
     }
+
     private static Group findMenuGroup(Group parent) {
         for(Element child : parent.getChildren()) {
             if(!(child instanceof Group group)) continue;
@@ -74,6 +81,7 @@ public class CrystMenu {
         }
         return null;
     }
+
     private static void applyBackground(Group menu) {
         if(menu.getChildren().size < 2) return;
         Element vanilla = menu.getChildren().first();
@@ -88,6 +96,7 @@ public class CrystMenu {
         } catch(Throwable ignored) {
         }
     }
+
     private static void applyLogo(Group menu) {
         Texture baseTex = new Texture(Vars.tree.get(LOGO_BASE));
         Texture maskTex = new Texture(Vars.tree.get(LOGO_MASK));
@@ -151,6 +160,7 @@ public class CrystMenu {
         logo.setFillParent(true);
         menu.addChild(logo);
     }
+
     private static Color gradient(float t) {
         int n = cfg.logoColors.size;
         t -= Mathf.floor(t);
