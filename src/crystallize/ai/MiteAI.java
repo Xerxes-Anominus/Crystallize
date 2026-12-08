@@ -12,12 +12,12 @@ import mindustry.world.Tile;
 public class MiteAI extends AIController {
     public static class MitePathfinder extends Pathfinder {
         public static int coreTile = -1;
-        
         public static class CoreZoneField extends Flowfield {
+
             public CoreZoneField() {
                 refreshRate = 300;
             }
-            
+
             @Override
             public void getPositions(IntSeq out) {
                 for(Tile t : Vars.world.tiles) {
@@ -27,14 +27,14 @@ public class MiteAI extends AIController {
                 }
             }
         }
-        
+
         public static void addonFieldTypes() {
             if(coreTile != -1) return;
             coreTile = Pathfinder.fieldTypes.size;
             Pathfinder.fieldTypes.add(CoreZoneField::new);
         }
     }
-    
+
     @Override
     public void updateMovement() {
         pathfind(MitePathfinder.coreTile, true);
