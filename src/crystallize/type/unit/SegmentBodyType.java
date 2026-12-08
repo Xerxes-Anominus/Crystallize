@@ -4,7 +4,6 @@ import crystallize.ai.SegmentBodyAI;
 
 public class SegmentBodyType extends XenoUnitType {
     public boolean independentWeapons = false;
-    
     public float damageBuffer = 100000f;
 
     public SegmentBodyType(String name) {

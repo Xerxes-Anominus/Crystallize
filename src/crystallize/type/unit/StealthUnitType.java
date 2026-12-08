@@ -3,6 +3,7 @@ package crystallize.type.unit;
 import mindustry.gen.Unit;
 
 public class StealthUnitType extends XenoUnitType {
+
     public StealthUnitType(String name) {
         super(name);
     }

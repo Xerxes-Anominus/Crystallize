@@ -27,10 +27,10 @@ import mindustry.type.StatusEffect;
 import mindustry.type.UnitType;
 import mindustry.type.Weapon;
 import mindustry.type.Weather;
-
 import java.util.WeakHashMap;
 
 public class XenoUnitType extends UnitType {
+
     public XenoUnitType(String name) {
         super(name);
         useUnitCap = false;
@@ -40,7 +40,6 @@ public class XenoUnitType extends UnitType {
 
     public Weather weather = Weathers.fog;
     public StatusEffect revealedEffect = StatusEffects.none;
-    
     public boolean cloakEffect = true;
     public float cloakAlphaAlly = 0.2f;
     public float cloakAlphaEnemy = 0f;
@@ -48,17 +47,15 @@ public class XenoUnitType extends UnitType {
     public float cloakDistortion = 1.2f;
     public float cloakHitFlash = 0.4f;
     public Color cloakColor = new Color(0.45f, 0.9f, 1f, 1f);
-    
     public Seq<CrystGradient> gradients = new Seq<>();
     public boolean gradientEnabled = true;
-    
+
     private final WeakHashMap<Unit, float[]> cloakState = new WeakHashMap<>();
 
     @Override
     public void init() {
         super.init();
         if(Vars.headless) return;
-        
         for(int i = 0; i < parts.size; i++) {
             DrawPart p = parts.get(i);
             if(!(p instanceof TintedPart)) parts.set(i, new TintedPart(this, p, i));
@@ -108,7 +105,6 @@ public class XenoUnitType extends UnitType {
             super.drawBody(unit);
             return;
         }
-
         applyColor(unit);
         g.draw(region, unit.x, unit.y, unit.rotation - 90f, unit.x, unit.y, gradientSize());
         Draw.reset();
@@ -122,7 +118,6 @@ public class XenoUnitType extends UnitType {
             super.drawCell(unit);
             return;
         }
-
         applyColor(unit);
         g.draw(cellRegion, unit.x, unit.y, unit.rotation - 90f, unit.x, unit.y, gradientSize());
         Draw.reset();
@@ -134,24 +129,19 @@ public class XenoUnitType extends UnitType {
             super.drawWeapons(unit);
             return;
         }
-
         applyColor(unit);
-
         for(WeaponMount mount : unit.mounts) {
             final Weapon w = mount.weapon;
             final WeaponMount m = mount;
-
             CrystGradient g = gradientFor(w.name, "weapons", null);
             if(g == null) {
                 w.draw(unit, m);
                 continue;
             }
-
             float z = Draw.z();
             shadeUnit(unit, z + w.layerOffset, g, () -> w.draw(unit, m));
             Draw.z(z);
         }
-
         Draw.reset();
     }
 
@@ -176,7 +166,6 @@ public class XenoUnitType extends UnitType {
         Unit unit = (Unit)crawl;
         if(!shaded(unit, "crawl", () -> super.drawCrawl(crawl))) super.drawCrawl(crawl);
     }
-
     public static class TintedPart extends DrawPart {
         public final XenoUnitType type;
         public final DrawPart inner;
@@ -196,13 +185,11 @@ public class XenoUnitType extends UnitType {
         public void draw(PartParams params) {
             String byIndex = "part" + index;
             String bySuffix = inner instanceof RegionPart rp && !rp.suffix.isEmpty() ? rp.suffix : byIndex;
-
             CrystGradient g = type.gradientFor(byIndex, bySuffix, "parts");
             if(g == null || !CrystGradient.canShade()) {
                 inner.draw(params);
                 return;
             }
-
             g.shadePart(inner, params, Draw.z(), params.x, params.y, params.rotation, type.gradientSize());
         }
 
@@ -220,12 +207,12 @@ public class XenoUnitType extends UnitType {
     protected boolean weatherHides() {
         return weather != null && weather.isActive();
     }
-    
+
     public boolean isCloaked(Unit unit) {
         if(unit.hasEffect(revealedEffect)) return false;
         return weatherHides();
     }
-    
+
     public float cloakLevel(Unit unit) {
         float target = isCloaked(unit) ? 1f : 0f;
         float[] st = cloakState.get(unit);
@@ -236,7 +223,6 @@ public class XenoUnitType extends UnitType {
     @Override
     public void update(Unit unit) {
         super.update(unit);
-
         float target = isCloaked(unit) ? 1f : 0f;
         float[] st = cloakState.get(unit);
         if(st == null || st[1] != unit.id) {
@@ -251,7 +237,7 @@ public class XenoUnitType extends UnitType {
         if(unit.hasEffect(revealedEffect)) return true;
         return !isCloaked(unit) && super.targetable(unit, targetter);
     }
-    
+
     protected float drawZ(Unit unit) {
         return unit.elevation > 0.5f
             ? (lowAltitude ? Layer.flyingUnitLow : Layer.flyingUnit)
@@ -261,7 +247,7 @@ public class XenoUnitType extends UnitType {
     protected float cloakAlphaFor(Unit unit) {
         return unit.team == Vars.player.team() ? cloakAlphaAlly : cloakAlphaEnemy;
     }
-    
+
     protected float cloakGrabRadius(Unit unit) {
         float reg = region != null ? Math.max(region.width, region.height) * Draw.scl * 0.5f : 0f;
         return Math.max(hitSize * 0.75f, reg) + Math.max(legLength, 0f) + cloakDistortion * 4f + 12f;
@@ -271,23 +257,19 @@ public class XenoUnitType extends UnitType {
     public void draw(Unit unit) {
         float level = cloakLevel(unit);
         CrystShaders.CloakShader sh = CrystShaders.cloak;
-
         if(!cloakEffect || sh == null) {
             if(level > 0.5f) return;
             super.draw(unit);
             return;
         }
-
         if(level <= 0.001f) {
             super.draw(unit);
             return;
         }
-        
         if(level >= 0.999f && cloakAlphaFor(unit) <= 0.003f && cloakDistortion <= 0.001f) return;
-
         Draw.draw(drawZ(unit), () -> drawNow(unit));
     }
-    
+
     @Override
     public void drawSoftShadow(Unit unit, float alpha) {
         super.drawSoftShadow(unit, alpha * (1f - cloakLevel(unit)));
@@ -314,7 +296,6 @@ public class XenoUnitType extends UnitType {
     protected void drawNow(Unit unit) {
         float level = cloakLevel(unit);
         CrystShaders.CloakShader sh = CrystShaders.cloak;
-
         if(!cloakEffect || sh == null) {
             if(level <= 0.5f) super.draw(unit);
             return;
@@ -323,12 +304,10 @@ public class XenoUnitType extends UnitType {
             super.draw(unit);
             return;
         }
-        
         Draw.flush();
         boolean scene = cloakDistortion > 0.001f
             && CrystShaders.sceneGrab.grab(unit.x, unit.y, cloakGrabRadius(unit));
         if(scene) CrystShaders.sceneGrab.bind();
-
         sh.cx = unit.x;
         sh.cy = unit.y;
         sh.cloak = level;
@@ -338,7 +317,6 @@ public class XenoUnitType extends UnitType {
         sh.radius = Math.max(hitSize * 0.5f, 4f);
         sh.hasScene = scene;
         sh.color.set(cloakColor);
-
         Draw.shader(sh);
         CrystShaders.cloakActive = true;
         try {

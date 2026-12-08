@@ -10,12 +10,13 @@ import mindustry.world.Block;
 import mindustry.world.Tile;
 
 public class MiteUnitType extends XenoUnitType {
+
     public MiteUnitType(String name) {
         super(name);
     }
-    
+
     public Block core = Blocks.coreShard;
-    
+
     @Override
     public void update(Unit unit) {
         if(core != null && !unit.hasEffect(StatusEffects.unmoving)) {

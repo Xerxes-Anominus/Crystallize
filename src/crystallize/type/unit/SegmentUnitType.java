@@ -25,10 +25,10 @@ public class SegmentUnitType extends XenoUnitType {
     public float detachedDecay = 0.1f;
 
     private static final float DEFAULT_BUFFER = 100000f;
-
     private static final IntMap<Chain> chains = new IntMap<>();
     private static final IntMap<Chain> bodyOwner = new IntMap<>();
     private static final ObjectSet<UnitType> bodyTypes = new ObjectSet<>();
+
     private static boolean hooked;
     private static float sweepTimer;
 
@@ -54,7 +54,6 @@ public class SegmentUnitType extends XenoUnitType {
     public void update(Unit unit) {
         super.update(unit);
         if(Vars.net.client() || bodyType == null || segments <= 0 || unit.dead) return;
-
         Chain c = chains.get(unit.id);
         if(c == null || c.head != unit) spawnChain(unit);
     }
@@ -62,12 +61,10 @@ public class SegmentUnitType extends XenoUnitType {
     protected void spawnChain(Unit head) {
         Chain c = new Chain(head, this);
         chains.put(head.id, c);
-
         if(gradualSpawn) {
             c.growing = true;
             return;
         }
-
         float back = head.rotation + 180f;
         for(int i = 0; i < segments; i++) {
             c.addBody(head.x + Angles.trnsx(back, segmentSpacing * (i + 1)),
@@ -78,7 +75,6 @@ public class SegmentUnitType extends XenoUnitType {
 
     private static void updateAll() {
         if(!Vars.state.isGame() || Vars.net.client()) return;
-
         for(Chain c : chains.values().toArray()) {
             if(!c.head.isAdded() || c.head.dead) {
                 for(Unit b : c.allBodies()) {
@@ -91,7 +87,6 @@ public class SegmentUnitType extends XenoUnitType {
             }
             c.update();
         }
-        
         sweepTimer += Time.delta;
         if(sweepTimer >= 120f) {
             sweepTimer = 0f;
@@ -102,7 +97,6 @@ public class SegmentUnitType extends XenoUnitType {
             }
         }
     }
-
     private static class Chain {
         final Unit head;
         final SegmentUnitType type;
@@ -131,7 +125,7 @@ public class SegmentUnitType extends XenoUnitType {
             bodyOwner.put(b.id, this);
             spawned++;
         }
-        
+
         void grow() {
             if(!growing) return;
             while(spawned < type.segments) {
@@ -175,11 +169,9 @@ public class SegmentUnitType extends XenoUnitType {
             }
             decayDetached();
             grow();
-
             if(!type.immortalBody) lost = 0f;
             else for(Unit b : bodies) {
                 float dmg = Math.max(0f, b.maxHealth - b.health);
-                
                 if(dmg > 0f) lost += dmg * b.healthMultiplier;
             }
             if(lost > 0f) {
@@ -187,7 +179,6 @@ public class SegmentUnitType extends XenoUnitType {
                 head.damagePierce(lost * uh * type.segmentDamageMultiplier);
                 if(head.dead) return;
             }
-            
             Unit prev = head;
             float s = type.segmentSpacing;
             for(Unit b : bodies) {
@@ -200,7 +191,6 @@ public class SegmentUnitType extends XenoUnitType {
                 b.vel.setZero();
                 prev = b;
             }
-            
             refill();
         }
 
