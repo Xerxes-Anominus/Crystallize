@@ -1,5 +1,6 @@
 package crystallize.world.xeno.fluid;
 
+import arc.util.Nullable;
 import arc.graphics.Color;
 import mindustry.content.StatusEffects;
 import mindustry.type.Liquid;
@@ -26,6 +27,7 @@ public class XenoFluid extends Liquid {
     
     public int crystalsPerSize = 1;
     
+    @Nullable
     public UnitType crystal;
 
     public XenoFluid(String name) {

@@ -104,9 +104,9 @@ public final class XenoFluidSystem {
         Building o = t == null ? null : t.build;
 
         if(o == null || !o.isValid() || o.team != wave) return best;
-        if(!(o.block instanceof XenoRoot r) || r.fluid == null) return best;
+        if(!(o.block instanceof XenoRoot r) || r.fluid() == null) return best;
 
-        return best == null || r.fluid.damagePercent > best.fluid.damagePercent ? r : best;
+        return best == null || r.fluid().damagePercent > best.fluid().damagePercent ? r : best;
     }
     
     public static final class Source {
@@ -125,7 +125,7 @@ public final class XenoFluidSystem {
     public static Source source(Building b, Team wave) {
         XenoFluid s = touching(b);
         XenoRoot root = wave == null ? null : rootTouching(b, wave);
-        XenoFluid rs = root == null ? null : root.fluid;
+        XenoFluid rs = root == null ? null : root.fluid();
 
         if(rs != null && (s == null || rs.damagePercent > s.damagePercent)) return new Source(rs, root);
 
@@ -213,7 +213,7 @@ public final class XenoFluidSystem {
             float amount = b.maxHealth * s.damagePercent / 100f * dt / 60f;
             
             Block block = b.block;
-            b.damage(amount * Vars.state.rules.blockHealth(b.team) + b.block.armor);
+            b.damage(amount * Vars.state.rules.blockHealth(b.team));
             
             if(!b.isValid()) {
                 XenoEvolution.learn(src.species(), block);
