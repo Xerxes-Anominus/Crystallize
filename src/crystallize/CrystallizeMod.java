@@ -1,6 +1,7 @@
 package crystallize;
 
 import arc.Events;
+import arc.graphics.Color;
 import crystallize.ai.MiteAI;
 import crystallize.ai.SegmentBodyAI;
 import crystallize.ai.stealth.StealthAI;
@@ -17,6 +18,7 @@ import crystallize.type.unit.XenoUnitType;
 import crystallize.type.unit.burrow.BurrowUnitType;
 import crystallize.type.unit.segment.SegmentBodyType;
 import crystallize.type.unit.segment.SegmentUnitType;
+import crystallize.util.CrystContent;
 import crystallize.util.CrystLog;
 import crystallize.world.block.defense.LandMine;
 import crystallize.world.block.defense.TileRadar;
@@ -40,15 +42,19 @@ import crystallize.world.xeno.grow.XenoRoot;
 import crystallize.world.xeno.unit.XenoEvolveHive;
 import crystallize.world.xeno.unit.XenoHive;
 import mindustry.Vars;
+import mindustry.ctype.ContentType;
 import mindustry.game.EventType.SectorCaptureEvent;
 import mindustry.mod.ClassMap;
 import mindustry.mod.Mod;
 
 public class CrystallizeMod extends Mod {
+    public static InfectEffect infect;
+    public static XenoFluid xenoFluid;
+
     private static final Class<?>[] CONTENT_CLASSES = {
         XenoBlock.class, XenoCore.class, XenoRoot.class, XenoPump.class,
         
-        XenoSpike.class, XenoCoreZone.class, XenoFluid.class, XenoFluidFloor.class,
+        XenoSpike.class, XenoCoreZone.class, XenoFluidFloor.class,
         
         XenoProjector.class, XenoMine.class, XenoHive.class, XenoEvolveHive.class, XenoMender.class, XenoTurret.class, XenoDriver.class, XenoWeather.class,
         
@@ -58,7 +64,7 @@ public class CrystallizeMod extends Mod {
         SegmentUnitType.class, SegmentBodyType.class,
         
         MiteAI.class, StealthAI.class, SegmentBodyAI.class,
-        DrawXenoTurret.class, InfectEffect.class
+        DrawXenoTurret.class
     };
 
     public CrystallizeMod() {
@@ -66,12 +72,49 @@ public class CrystallizeMod extends Mod {
             ClassMap.classes.put(type.getSimpleName(), type);
         }
 
+
         MiteAI.MitePathfinder.addonFieldTypes();
     }
 
     @Override
     public void loadContent() {
+        loadStatuses();
+        loadLiquids();
         CrystPlanets.load();
+    }
+
+    private static void loadStatuses() {
+        infect = new InfectEffect("infect-status") {{
+            color = Color.valueOf("f12ddb");
+            show = false;
+            keepHealth = true;
+        }};
+    }
+
+    private static void loadLiquids() {
+        xenoFluid = new XenoFluid("xeno-fluid") {
+            {
+                damagePercent = 4f;
+                reach = 1;
+                minPuddle = 2f;
+                affectDerelict = true;
+                convertUnits = true;
+                crystalInterval = 3f;
+                crystalsPerSize = 1;
+                affectFlying = false;
+                affectHovering = false;
+                legsDamageMultiplier = 0.5f;
+            }
+
+            @Override
+            public void init() {
+                if(crystal == null) {
+                    crystal = CrystContent.find(ContentType.unit, "xeno-crystal");
+                    if(crystal == null) CrystLog.warn("@: unit 'xeno-crystal' not found.", name);
+                }
+                super.init();
+            }
+        };
     }
 
     @Override
