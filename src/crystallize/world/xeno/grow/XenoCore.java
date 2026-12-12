@@ -48,7 +48,6 @@ public class XenoCore extends XenoBlock {
     public float infectTime = 10f * 60f;
     public float infectRadius = 80f;
     public float infectChance = 0f;
-    public boolean transmittable = false;
     public Effect infectEffect = Fx.none;
     
     public @Nullable Block upgrade;
@@ -464,7 +463,7 @@ public class XenoCore extends XenoBlock {
         private void upgradeTo(Block next) {
             if(!isValid() || Vars.net.client()) return;
             Seq<Building> colony = new Seq<>(dependList);
-            float points = growPoint, mites = miteTimer, left = upgradePoints - upgradeCost;
+            float points = growPoint, stored = reserve, mites = miteTimer, left = upgradePoints - upgradeCost;
             Tile t = tile;
             Team tm = team;
 
@@ -478,6 +477,7 @@ public class XenoCore extends XenoBlock {
 
             core.growPoint = Math.min(points, ((XenoCore)next).maxGrow);
             core.miteTimer = mites;
+            core.reserve = stored;
             core.upgradePoints = Math.max(0f, left);
 
             for(Building b : colony) {
@@ -517,7 +517,7 @@ public class XenoCore extends XenoBlock {
             Groups.unit.intersect(x - infectRadius, y - infectRadius, 2f * infectRadius, 2f * infectRadius).each(unit -> {
                 if(unit.team != team && Mathf.dst(unit.x, unit.y, x, y) < infectRadius) {
                     unit.apply(infectStatus, infectTime);
-                    infectEffect.at(x, y);
+                    infectEffect.at(unit.x, unit.y);
                 }
             });
         }
