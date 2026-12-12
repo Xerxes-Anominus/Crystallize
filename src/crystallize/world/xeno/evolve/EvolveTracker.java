@@ -6,6 +6,7 @@ import arc.graphics.Color;
 import arc.graphics.g2d.Draw;
 import arc.math.Angles;
 import arc.math.Mathf;
+import arc.math.geom.Vec2;
 import arc.struct.IntSet;
 import arc.struct.ObjectMap;
 import arc.struct.Seq;
@@ -18,6 +19,8 @@ import mindustry.game.EventType.Trigger;
 import mindustry.game.EventType.WorldLoadEvent;
 import mindustry.gen.Building;
 import mindustry.gen.Groups;
+import mindustry.gen.Mechc;
+import mindustry.gen.Unit;
 import mindustry.graphics.Layer;
 import mindustry.type.Item;
 import mindustry.type.Liquid;
@@ -211,21 +214,50 @@ final class EvolveTracker {
 
         Groups.unit.each(u -> {
             if(u.dead || !XenoEvolution.isClone(u.type) || !view.contains(u.x, u.y) || u.inFogTo(team)) return;
-            float s = Math.max(u.type.hitSize, 8f);
-            shards(u.x, u.y, s, u.id * 7919L + 13L, 4, 0.35f, 0.6f, 0.55f, 1f, u.type.flying ? Layer.flyingUnit + 1f : Layer.groundUnit + 1f);
+            unitShards(u);
         });
 
         Draw.reset();
     }
     
     private static void shards(float cx, float cy, float size, long seed, int count, float from, float to, float length, float grow, float z) {
+        shards(cx, cy, size, seed, count, from, to, length, grow, z, 0f, 0f);
+    }
+
+    /**
+     * Spikes on a unit copy. They are laid out in the unit's own frame, so they follow its rotation, its walking
+     * sway (mechs) and its hit flash, and their number grows with its size.
+     */
+    private static void unitShards(Unit u) {
+        float size = Math.max(u.type.hitSize, 8f);
+        int count = Mathf.clamp(Mathf.round(size / 3f), 4, 24);
+        float x = u.x, y = u.y;
+
+        if(u instanceof Mechc mech) {
+            float e = u.elevation;
+            float sway = Mathf.sin(mech.walkExtend(true), 2f / Mathf.PI, 1f);
+            float front = Mathf.sin(mech.walkExtend(true), 1f / Mathf.PI, 1f);
+
+            offset.trns(mech.baseRotation(), 0f, Mathf.lerp(sway * u.type.mechSideSway, 0f, e));
+            offset.add(frontOffset.trns(mech.baseRotation() + 90f, 0f, Mathf.lerp(front * u.type.mechFrontSway, 0f, e)));
+            x += offset.x;
+            y += offset.y;
+        }
+
+        float z = u.type.flying ? Layer.flyingUnit + 1f : Layer.groundUnit + 1f;
+
+        shards(x, y, size, u.id * 7919L + 13L, count, 0.35f, 0.6f, 0.55f, 1f, z, u.rotation, Mathf.clamp(u.hitTime));
+    }
+    
+    private static void shards(float cx, float cy, float size, long seed, int count, float from, float to, float length, float grow, float z,
+                               float rotation, float flash) {
         arc.math.Rand rand = EvolveTracker.rand;
         rand.setSeed(seed);
         Draw.z(z);
         float half = size / 2f;
 
         for(int i = 0; i < count; i++) {
-            float a = 360f * (i + rand.nextFloat() * 0.8f) / count;
+            float a = 360f * (i + rand.nextFloat() * 0.8f) / count + rotation;
             float dist = half * (from + rand.nextFloat() * (to - from));
             float bx = cx + Angles.trnsx(a, dist), by = cy + Angles.trnsy(a, dist);
             float ang = a + (rand.nextFloat() - 0.5f) * 50f;
@@ -235,11 +267,13 @@ final class EvolveTracker {
 
             if(k <= 0f) continue;
             float ck = arc.math.Interp.pow3Out.apply(k);
-            CrystSpawnFx.crystal(bx, by, ang, len * ck, wid * (0.6f + 0.4f * ck), LIGHT, DARK, 1f, 0f);
+            CrystSpawnFx.crystal(bx, by, ang, len * ck, wid * (0.6f + 0.4f * ck), LIGHT, DARK, 1f, flash);
         }
 
         Draw.reset();
     }
+
+    private static final Vec2 offset = new Vec2(), frontOffset = new Vec2();
 
     private static final arc.math.Rand rand = new arc.math.Rand();
     

@@ -145,8 +145,8 @@ public final class XenoEvolution {
 
             if(own != null) all.addAll(own);
             
-            if(species instanceof XenoRoot r && r.fluid != null) {
-                OrderedSet<Block> shared = blocks.get(r.fluid);
+            if(species instanceof XenoRoot r && r.fluid() != null) {
+                OrderedSet<Block> shared = blocks.get(r.fluid());
                 if(shared != null) all.addAll(shared);
             }
 

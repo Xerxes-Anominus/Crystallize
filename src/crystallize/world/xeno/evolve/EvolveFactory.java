@@ -2,6 +2,7 @@ package crystallize.world.xeno.evolve;
 
 import arc.struct.ObjectMap;
 import arc.struct.Seq;
+import arc.util.Reflect;
 import crystallize.ai.StaticAI;
 import crystallize.util.CrystContent;
 import crystallize.world.xeno.grow.XenoCore;
@@ -14,7 +15,9 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import mindustry.Vars;
 import mindustry.ctype.Content;
+import mindustry.core.ContentLoader;
 import mindustry.ctype.ContentType;
+import mindustry.ctype.MappableContent;
 import mindustry.mod.Mods.LoadedMod;
 import mindustry.type.Category;
 import mindustry.type.UnitType;
@@ -155,13 +158,30 @@ final class EvolveFactory {
 
         return n;
     }
-
+    
     private static void rollback(int[] n) {
         ContentType[] all = ContentType.all;
+        ObjectMap<String, MappableContent>[] names = null;
+        ObjectMap<String, MappableContent> nameMap = null;
+
+        try {
+            names = Reflect.get(ContentLoader.class, Vars.content, "contentNameMap");
+            nameMap = Reflect.get(ContentLoader.class, Vars.content, "nameMap");
+
+        } catch(Throwable t) {
+            CrystLog.warn("Cannot unregister the names of a failed copy: @", t);
+        }
 
         for(int i = 0; i < all.length; i++) {
             Seq<Content> list = Vars.content.getBy(all[i]);
-            if(list.size > n[i]) list.truncate(n[i]);
+
+            while(list.size > n[i]) {
+                Content c = list.pop();
+
+                if(!(c instanceof MappableContent m)) continue;
+                if(names != null && names[i] != null && names[i].get(m.name) == m) names[i].remove(m.name);
+                if(nameMap != null && nameMap.get(m.name) == m) nameMap.remove(m.name);
+            }
         }
     }
     
@@ -192,21 +212,50 @@ final class EvolveFactory {
     }
 
     private static Object make(Content from, String prefix) throws Exception {
+        Class<?> type = from.getClass();
+        int[] snap = snapshot();
+
+        try {
+            return make(from, prefix, type);
+
+        } catch(Throwable t) {
+            if(!type.isAnonymousClass() || !duplicateName(t)) throw t;
+
+            // Vanilla defines content as `new Unit("x"){{ ... }}`: building that subclass re-runs its initializer, which
+            // creates the nested content (e.g. "anthicus-missile") a second time. Build the plain base class instead.
+            rollback(snap);
+
+            Class<?> base = type;
+            while(base.isAnonymousClass()) base = base.getSuperclass();
+
+            return make(from, prefix, base);
+        }
+    }
+
+    private static boolean duplicateName(Throwable t) {
+        for(; t != null; t = t.getCause()) {
+            if(t.getMessage() != null && t.getMessage().contains("same name")) return true;
+        }
+
+        return false;
+    }
+
+    private static Object make(Content from, String prefix, Class<?> type) throws Exception {
         Constructor<?> cons = null;
 
-        for(Constructor<?> c : from.getClass().getDeclaredConstructors()) {
+        for(Constructor<?> c : type.getDeclaredConstructors()) {
             Class<?>[] p = c.getParameterTypes();
 
             if(p.length == 0 || p[0] != String.class) continue;
             if(cons == null || p.length < cons.getParameterCount()) cons = c;
         }
 
-        if(cons == null) throw new NoSuchMethodException(from.getClass().getName() + "(String, ...)");
+        if(cons == null) throw new NoSuchMethodException(type.getName() + "(String, ...)");
         cons.setAccessible(true);
 
         Class<?>[] types = cons.getParameterTypes();
         Object[] args = new Object[types.length];
-        args[0] = prefix + ((mindustry.ctype.MappableContent) from).name;
+        args[0] = prefix + ((MappableContent) from).name;
 
         for(int i = 1; i < types.length; i++) {
             args[i] = types[i].isPrimitive() ? java.lang.reflect.Array.get(java.lang.reflect.Array.newInstance(types[i], 1), 0) : null;
