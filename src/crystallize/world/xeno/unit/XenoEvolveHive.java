@@ -1,5 +1,6 @@
 package crystallize.world.xeno.unit;
 
+import arc.util.Nullable;
 import arc.math.Mathf;
 import arc.struct.EnumSet;
 import arc.struct.Seq;
@@ -8,16 +9,18 @@ import arc.util.io.Reads;
 import arc.util.io.Writes;
 import crystallize.world.xeno.XenoBlock;
 import crystallize.world.xeno.evolve.XenoEvolution;
-import crystallize.world.xeno.fluid.XenoFluid;
 import mindustry.Vars;
 import mindustry.ctype.ContentType;
 import mindustry.graphics.Drawf;
+import mindustry.type.Liquid;
 import mindustry.type.UnitType;
 import mindustry.world.meta.BlockFlag;
 import mindustry.world.meta.BlockGroup;
 
 public class XenoEvolveHive extends XenoBlock {
-    public XenoFluid fluid;
+    /** Declared as {@link Liquid} because the hjson parser only resolves content fields by their base class. */
+    @Nullable
+    public Liquid fluid;
     public float productionTime = 15f * 60f;
     public int maxUnits = 12;
 
