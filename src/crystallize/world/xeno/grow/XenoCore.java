@@ -72,14 +72,9 @@ public class XenoCore extends XenoBlock {
     public int burstPasses = 8;
     
     public float alertSeconds = 20f;
-
-    /**
-     * Tự đăng ký với VirelithPlanetGenerator: mọi XenoCore (của bất kỳ mod nào) có generate = true
-     * sẽ được generator tự nhận diện, KHÔNG cần sửa code Java hay gameplay.hjson.
-     * Khoảng cách là tiến trình 0-1 tính từ startSector (0 = sát nơi người chơi, 1 = xa nhất).
-     */
+    
     public boolean generate = true;
-    /** Trọng số chọn ngẫu nhiên khi nhiều loại core cùng hợp lệ; 0 = không sinh. */
+    
     public float genWeight = 1f;
     public float genMinDistance = 0f;
     public float genMaxDistance = 1f;
