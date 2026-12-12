@@ -1,7 +1,7 @@
 name: crystallize
-displayName: Crystallize
+displayName: "[#59169C[]]C[#6516A5[]]r[#7217AE[]]y[#7F17B7[]]s[#8E16C0[]]t[#9D16C9[]]a[#AE16D2[]]l[#BF16DC[]]l[#D215E5[]]i[#E318EB[]]z[#ED1FEB[]]e[[]]"
 
-description: ""
+description: "The crystals are spreading..."
 subtile: ""
 
 author: "[#9B59D0[]]X[#B56BE8[]]e[#D86FEA[]]a[#FF69B4[]]n[[]]"
@@ -16,3 +16,37 @@ java: true
 main: crystallize.CrystallizeMod
 
 dependencies: []
+
+contentOrder: [
+    vanadium
+    manganese
+    niobium
+    shard
+
+
+
+    pontact
+
+    ramp-drill
+    wall-bore
+
+    vacuum-tube
+    vacuum-router
+    vacuum-bridge
+
+    connector
+    shard-generator
+
+    vanadium-wall
+    vanadium-wall-large
+
+    extractor
+
+    hover-fabricator
+
+    core-vasp
+
+    zip
+
+    venor
+]
