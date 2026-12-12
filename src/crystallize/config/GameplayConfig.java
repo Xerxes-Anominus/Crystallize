@@ -130,15 +130,13 @@ public final class GameplayConfig {
 
         return Hjson.isObject(xeno) ? Math.max(0.01f, Hjson.num(xeno, "maxDistance", 1.65f)) : 1.65f;
     }
-
-    /** Khoảng cách tối thiểu (ô) giữa hai XenoCore do generator đặt; 0 = không giới hạn. */
+    
     public static float virelithXenoMinSpacing() {
         Jval xeno = generatorXeno();
 
         return Hjson.isObject(xeno) ? Math.max(0f, Hjson.num(xeno, "minSpacing", 0f)) : 0f;
     }
-
-    /** true = tự nhận diện mọi XenoCore / ore của Crystallize và các mod addon (xem VirelithGenRegistry). */
+    
     public static boolean virelithAutoDiscover() {
         Jval generator = generator();
 
