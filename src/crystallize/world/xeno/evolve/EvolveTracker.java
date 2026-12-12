@@ -1,0 +1,251 @@
+package crystallize.world.xeno.evolve;
+
+import arc.Core;
+import arc.Events;
+import arc.graphics.Color;
+import arc.graphics.g2d.Draw;
+import arc.math.Angles;
+import arc.math.Mathf;
+import arc.struct.IntSet;
+import arc.struct.ObjectMap;
+import arc.struct.Seq;
+import arc.util.Time;
+import arc.util.Tmp;
+import crystallize.graphics.CrystSpawnFx;
+import mindustry.Vars;
+import mindustry.game.EventType.TileChangeEvent;
+import mindustry.game.EventType.Trigger;
+import mindustry.game.EventType.WorldLoadEvent;
+import mindustry.gen.Building;
+import mindustry.gen.Groups;
+import mindustry.graphics.Layer;
+import mindustry.type.Item;
+import mindustry.type.Liquid;
+import mindustry.world.blocks.defense.turrets.ItemTurret;
+import mindustry.world.blocks.defense.turrets.LiquidTurret;
+import mindustry.world.blocks.defense.turrets.Turret;
+
+final class EvolveTracker {
+    private static final String TAG_INDEPENDENT = "crystallize.evolve.independent";
+    private static final float ORPHAN_TICKS = 15f * 60f, STEP = 30f, RESCAN = 180f, GRACE = 600f, GROW = 90f;
+    private static final Color LIGHT = Color.valueOf("ecb3ff"), DARK = Color.valueOf("ae16d2");
+
+    private static final ObjectMap<Building, Entry> entries = new ObjectMap<>();
+    private static final Seq<Entry> list = new Seq<>();
+    
+    private static final IntSet independentPos = new IntSet();
+
+    private static float step, rescan, graceUntil;
+
+    private EvolveTracker() {}
+
+    private static class Entry {
+        final Building build;
+        Building owner;
+        boolean independent;
+        float born = Time.time, orphan;
+
+        Entry(Building build) {
+            this.build = build;
+        }
+    }
+
+    static void hook() {
+        Events.run(Trigger.update, EvolveTracker::update);
+        Events.run(Trigger.draw, EvolveTracker::draw);
+        Events.on(TileChangeEvent.class, e -> {
+            if(e.tile.build != null && XenoEvolution.isEvolved(e.tile.build)) track(e.tile.build);
+        });
+        Events.on(WorldLoadEvent.class, e -> {
+            entries.clear();
+            list.clear();
+            independentPos.clear();
+            graceUntil = Time.time + GRACE;
+
+            String saved = Vars.state.rules.tags.get(TAG_INDEPENDENT);
+
+            if(saved != null) {
+                for(String s : saved.split(",")) {
+                    try {
+                        independentPos.add(Integer.parseInt(s));
+
+                    } catch(NumberFormatException ignored) {}
+                }
+            }
+
+            rescan();
+        });
+    }
+
+    private static Entry track(Building b) {
+        Entry e = entries.get(b);
+
+        if(e != null) return e;
+        e = new Entry(b);
+        e.independent = independentPos.contains(b.tile.pos());
+        entries.put(b, e);
+        list.add(e);
+
+        return e;
+    }
+
+    static void adopt(Building b, Building owner) {
+        if(b == null || !XenoEvolution.authority() || !XenoEvolution.isEvolved(b)) return;
+        Entry e = track(b);
+        e.owner = owner;
+        e.orphan = 0f;
+        e.independent = owner == null;
+
+        if(e.independent && independentPos.add(b.tile.pos())) saveIndependent();
+    }
+
+    static void setOwner(Building b, Building owner) {
+        if(b == null || !XenoEvolution.authority() || !XenoEvolution.isEvolved(b)) return;
+        Entry e = track(b);
+        e.owner = owner;
+        e.orphan = 0f;
+    }
+
+    private static void saveIndependent() {
+        if(!XenoEvolution.authority()) return;
+        StringBuilder sb = new StringBuilder();
+        var it = independentPos.iterator();
+
+        while(it.hasNext) {
+            if(sb.length() > 0) sb.append(',');
+            sb.append(it.next());
+        }
+
+        if(sb.length() == 0) Vars.state.rules.tags.remove(TAG_INDEPENDENT);
+        else Vars.state.rules.tags.put(TAG_INDEPENDENT, sb.toString());
+    }
+
+    private static void rescan() {
+        Groups.build.each(b -> {
+            if(b.isValid() && XenoEvolution.isEvolved(b)) track(b);
+        });
+    }
+
+    private static void update() {
+        if(!Vars.state.isGame() || Vars.state.isPaused()) return;
+        rescan += Time.delta;
+        step += Time.delta;
+
+        if(rescan >= RESCAN) {
+            rescan = 0f;
+            rescan();
+        }
+
+        if(step < STEP) return;
+        float dt = step;
+        step = 0f;
+        boolean server = !Vars.net.client();
+        boolean changed = false;
+
+        for(int i = list.size - 1; i >= 0; i--) {
+            Entry e = list.get(i);
+            Building b = e.build;
+
+            if(!b.isValid()) {
+                list.remove(i);
+                entries.remove(b);
+                
+                if(server && e.independent && independentPos.remove(b.tile.pos())) changed = true;
+                continue;
+            }
+
+            if(!server) continue;
+            supply(b);
+
+            if(e.independent) continue;
+
+            if(e.owner != null && e.owner.isValid()) {
+                e.orphan = 0f;
+                continue;
+            }
+            
+            if(Time.time < graceUntil) continue;
+            e.orphan += dt;
+            if(e.orphan >= ORPHAN_TICKS) b.kill();
+        }
+
+        if(changed) saveIndependent();
+    }
+    
+    private static void supply(Building b) {
+        if(!(b.block instanceof Turret)) return;
+
+        if(b instanceof ItemTurret.ItemTurretBuild t && b.block instanceof ItemTurret it) {
+            if(it.ammoTypes.isEmpty()) return;
+            Item best = it.ammoTypes.keys().toSeq().peek();
+
+            for(int i = 0; i < 32 && t.acceptItem(t, best); i++) t.handleItem(t, best);
+
+        } else if(b instanceof LiquidTurret.LiquidTurretBuild t && b.block instanceof LiquidTurret lt) {
+            if(lt.ammoTypes.isEmpty() || t.liquids == null) return;
+            Liquid best = lt.ammoTypes.keys().toSeq().peek();
+
+            if(t.liquids.currentAmount() < lt.liquidCapacity * 0.5f || t.liquids.current() != best) {
+                t.liquids.clear();
+                t.liquids.add(best, lt.liquidCapacity);
+            }
+        }
+    }
+
+    private static void draw() {
+        if(Vars.headless || !Vars.state.isGame() || Core.camera == null) return;
+        var view = Core.camera.bounds(Tmp.r1).grow(Vars.tilesize * 4f);
+        var team = Vars.player.team();
+
+        for(int i = 0; i < list.size; i++) {
+            Entry e = list.get(i);
+            Building b = e.build;
+
+            if(!b.isValid() || !view.contains(b.x, b.y) || b.inFogTo(team)) continue;
+            float k = Mathf.clamp((Time.time - e.born) / GROW);
+            float z = b.block instanceof Turret ? Layer.turret + 1f : Layer.blockOver;
+            shards(b.x, b.y, b.block.size * Vars.tilesize, b.pos() * 31L + 7L, Mathf.clamp(b.block.size + 2, 3, 9), 0.5f, 0.95f, 0.5f, k, z);
+        }
+
+        if(XenoEvolutionUnits.none()) return;
+
+        Groups.unit.each(u -> {
+            if(u.dead || !XenoEvolution.isClone(u.type) || !view.contains(u.x, u.y) || u.inFogTo(team)) return;
+            float s = Math.max(u.type.hitSize, 8f);
+            shards(u.x, u.y, s, u.id * 7919L + 13L, 4, 0.35f, 0.6f, 0.55f, 1f, u.type.flying ? Layer.flyingUnit + 1f : Layer.groundUnit + 1f);
+        });
+
+        Draw.reset();
+    }
+    
+    private static void shards(float cx, float cy, float size, long seed, int count, float from, float to, float length, float grow, float z) {
+        arc.math.Rand rand = EvolveTracker.rand;
+        rand.setSeed(seed);
+        Draw.z(z);
+        float half = size / 2f;
+
+        for(int i = 0; i < count; i++) {
+            float a = 360f * (i + rand.nextFloat() * 0.8f) / count;
+            float dist = half * (from + rand.nextFloat() * (to - from));
+            float bx = cx + Angles.trnsx(a, dist), by = cy + Angles.trnsy(a, dist);
+            float ang = a + (rand.nextFloat() - 0.5f) * 50f;
+            float len = size * length * (0.55f + rand.nextFloat() * 0.6f);
+            float wid = len * (0.26f + rand.nextFloat() * 0.14f);
+            float k = Mathf.clamp((grow - rand.nextFloat() * 0.4f) / 0.6f);
+
+            if(k <= 0f) continue;
+            float ck = arc.math.Interp.pow3Out.apply(k);
+            CrystSpawnFx.crystal(bx, by, ang, len * ck, wid * (0.6f + 0.4f * ck), LIGHT, DARK, 1f, 0f);
+        }
+
+        Draw.reset();
+    }
+
+    private static final arc.math.Rand rand = new arc.math.Rand();
+    
+    private static final class XenoEvolutionUnits {
+        static boolean none() {
+            return EvolveFactory.unitOriginOf.isEmpty();
+        }
+    }
+}
