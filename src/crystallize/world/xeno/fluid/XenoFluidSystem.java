@@ -109,7 +109,18 @@ public final class XenoFluidSystem {
         return best == null || r.fluid.damagePercent > best.fluid.damagePercent ? r : best;
     }
     
-    public record Source(XenoFluid fluid, MappableContent species) {}
+    public static final class Source {
+        private final XenoFluid fluid;
+        private final MappableContent species;
+
+        public Source(XenoFluid fluid, MappableContent species) {
+            this.fluid = fluid;
+            this.species = species;
+        }
+
+        public XenoFluid fluid() { return fluid; }
+        public MappableContent species() { return species; }
+    }
     
     public static Source source(Building b, Team wave) {
         XenoFluid s = touching(b);
