@@ -23,6 +23,7 @@ import mindustry.core.World;
 import mindustry.entities.Damage;
 import mindustry.entities.Effect;
 import mindustry.entities.Units;
+import mindustry.entities.bullet.BulletType;
 import mindustry.game.Team;
 import mindustry.gen.Building;
 import mindustry.gen.Groups;
@@ -66,6 +67,8 @@ public class XenoDriver extends XenoTurret {
         reload = 180f;
         rotateSpeed = 4f;
         recoil = 4f;
+        
+        shootType = new BulletType();
 
         config(IntSeq.class, (XenoDriverBuild build, IntSeq data) -> build.driverCommand(data));
     }
