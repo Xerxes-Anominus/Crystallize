@@ -55,8 +55,7 @@ public final class Hjson {
 
         return v != null && v.isString() ? v.asString() : def;
     }
-
-    /** Doc một file hjson bất kỳ (vd. file nằm trong root của một mod khác). Trả về null nếu không có / lỗi / không phải object. */
+    
     public static Jval readObject(Fi file, String label) {
         try {
             if(file == null || !file.exists()) return null;

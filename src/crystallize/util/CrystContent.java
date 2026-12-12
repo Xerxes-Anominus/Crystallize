@@ -13,11 +13,7 @@ public final class CrystContent {
     public static <T extends Content> T find(ContentType type, String name) {
         return find(type, name, null);
     }
-
-    /**
-     * Tìm content theo tên: tên đầy đủ -> thêm tiền tố "crystallize-" -> thêm tiền tố của mod nguồn
-     * (dùng khi đọc file cấu hình của addon, để addon ghi tên ngắn không cần tiền tố mod của mình).
-     */
+    
     @SuppressWarnings("unchecked")
     public static <T extends Content> T find(ContentType type, String name, String sourceMod) {
         if(name == null || name.isBlank()) return null;
