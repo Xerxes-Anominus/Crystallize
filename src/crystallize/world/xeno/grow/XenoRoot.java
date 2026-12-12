@@ -1,5 +1,6 @@
 package crystallize.world.xeno.grow;
 
+import arc.util.Nullable;
 import arc.math.Mathf;
 import arc.struct.Seq;
 import arc.util.Time;
@@ -12,6 +13,7 @@ import crystallize.world.xeno.defense.XenoProjector;
 import crystallize.world.xeno.defense.XenoTurret;
 import crystallize.world.xeno.evolve.XenoEvolution;
 import crystallize.world.xeno.fluid.XenoFluid;
+import mindustry.type.Liquid;
 import crystallize.world.xeno.fluid.XenoFluidFloor;
 import crystallize.world.xeno.fluid.XenoFluidSystem;
 import mindustry.Vars;
@@ -32,8 +34,14 @@ public class XenoRoot extends XenoBlock {
         maxGrowTime = 15f * 60f;
     public int growDistance = 3;
     
-    public XenoFluid fluid;
+    /** Declared as {@link Liquid} because the hjson parser only resolves content fields by their base class. */
+    @Nullable
+    public Liquid fluid;
     
+    public XenoFluid fluid() {
+        return fluid instanceof XenoFluid f ? f : null;
+    }
+
     public float evolveChance = 0.4f;
     
     public float defendBoost = 1f;

@@ -1,5 +1,6 @@
 package crystallize.world.xeno.grow;
 
+import arc.util.Nullable;
 import arc.math.Mathf;
 import arc.struct.EnumSet;
 import arc.struct.Seq;
@@ -50,7 +51,7 @@ public class XenoCore extends XenoBlock {
     public boolean transmittable = false;
     public Effect infectEffect = Fx.none;
     
-    public Block upgrade;
+    public @Nullable Block upgrade;
     public boolean canUpgrade = true;
     public float upgradeCost = 3000f;
     public float upgradePower = 0f;
@@ -98,6 +99,11 @@ public class XenoCore extends XenoBlock {
         if(isCore(rootType)) {
             CrystLog.warn("XenoCore '@': rootType '@' is a core, and xeno blocks may not place cores. Ignored.", name, rootType.name);
             rootType = null;
+        }
+
+        if(upgrade == this) {
+            CrystLog.warn("XenoCore '@': upgrade points at itself, ignored.", name);
+            upgrade = null;
         }
 
         if(upgrade != null && (!(upgrade instanceof XenoCore) || upgrade.size < size)) {
