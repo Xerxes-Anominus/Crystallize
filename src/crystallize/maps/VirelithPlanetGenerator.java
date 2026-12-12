@@ -50,7 +50,8 @@ public class VirelithPlanetGenerator extends SerpuloPlanetGenerator {
         float wallNoise = Ridged.noise3d(seed + 2, position.x, position.y, position.z, 2, 22);
         if(wallNoise > GameplayConfig.virelithWallDensity()) tile.block = Blocks.air;
     }
-    
+
+
     private Floor floorAt(Vec3 position) {
         float scale = GameplayConfig.virelithTerrainScale();
         float continental = Simplex.noise3d(seed, 5, 0.55, 1f / scale,
@@ -334,4 +335,5 @@ public class VirelithPlanetGenerator extends SerpuloPlanetGenerator {
 
         return null;
     }
+
 }
