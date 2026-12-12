@@ -19,8 +19,19 @@ import mindustry.type.UnitType;
 
 public final class InfectSystem {
     private static final float DONE = 8f;
+    
+    private static final class Job {
+        final Unit unit;
+        final InfectEffect effect;
 
-    private record Job(Unit unit, InfectEffect effect) {}
+        Job(Unit unit, InfectEffect effect) {
+            this.unit = unit;
+            this.effect = effect;
+        }
+
+        Unit unit() { return unit; }
+        InfectEffect effect() { return effect; }
+    }
 
     private static final Seq<Job> cures = new Seq<>(), done = new Seq<>();
     
