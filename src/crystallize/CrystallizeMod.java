@@ -105,15 +105,6 @@ public class CrystallizeMod extends Mod {
                 affectHovering = false;
                 legsDamageMultiplier = 0.5f;
             }
-
-            @Override
-            public void init() {
-                if(crystal == null) {
-                    crystal = CrystContent.find(ContentType.unit, "xeno-crystal");
-                    if(crystal == null) CrystLog.warn("@: unit 'xeno-crystal' not found.", name);
-                }
-                super.init();
-            }
         };
     }
 
