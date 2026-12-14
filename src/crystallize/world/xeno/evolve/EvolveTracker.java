@@ -12,6 +12,7 @@ import arc.struct.ObjectMap;
 import arc.struct.Seq;
 import arc.util.Time;
 import arc.util.Tmp;
+import crystallize.graphics.CrystGradient;
 import crystallize.graphics.CrystSpawnFx;
 import mindustry.Vars;
 import mindustry.game.EventType.TileChangeEvent;
@@ -31,7 +32,7 @@ import mindustry.world.blocks.defense.turrets.Turret;
 final class EvolveTracker {
     private static final String TAG_INDEPENDENT = "crystallize.evolve.independent";
     private static final float ORPHAN_TICKS = 15f * 60f, STEP = 30f, RESCAN = 180f, GRACE = 600f, GROW = 90f;
-    private static final Color LIGHT = Color.valueOf("ecb3ff"), DARK = Color.valueOf("ae16d2");
+    private static final long SALT = randomSeed();
 
     private static final ObjectMap<Building, Entry> entries = new ObjectMap<>();
     private static final Seq<Entry> list = new Seq<>();
@@ -46,6 +47,7 @@ final class EvolveTracker {
         final Building build;
         Building owner;
         boolean independent;
+        final long seed = randomSeed();
         float born = Time.time, orphan;
 
         Entry(Building build) {
@@ -207,7 +209,8 @@ final class EvolveTracker {
             if(!b.isValid() || !view.contains(b.x, b.y) || b.inFogTo(team)) continue;
             float k = Mathf.clamp((Time.time - e.born) / GROW);
             float z = b.block instanceof Turret ? Layer.turret + 1f : Layer.blockOver;
-            shards(b.x, b.y, b.block.size * Vars.tilesize, b.pos() * 31L + 7L, Mathf.clamp(b.block.size + 2, 3, 9), 0.5f, 0.95f, 0.5f, k, z);
+            int s = b.block.size;
+            shards(b.x, b.y, s * Vars.tilesize, e.seed, 2 + s, 5 + 3 * s, k, z, 0f, 0f);
         }
 
         if(XenoEvolutionUnits.none()) return;
@@ -220,17 +223,14 @@ final class EvolveTracker {
         Draw.reset();
     }
     
-    private static void shards(float cx, float cy, float size, long seed, int count, float from, float to, float length, float grow, float z) {
-        shards(cx, cy, size, seed, count, from, to, length, grow, z, 0f, 0f);
-    }
-
     /**
      * Spikes on a unit copy. They are laid out in the unit's own frame, so they follow its rotation, its walking
-     * sway (mechs) and its hit flash, and their number grows with its size.
+     * sway (mechs) and its hit flash. Their number, size and angles are random for every copy.
      */
     private static void unitShards(Unit u) {
         float size = Math.max(u.type.hitSize, 8f);
-        int count = Mathf.clamp(Mathf.round(size / 3f), 4, 24);
+        int min = Math.max(2, Mathf.round(size / 6f));
+        int max = Mathf.clamp(Mathf.round(size / 2.2f), 4, 28);
         float x = u.x, y = u.y;
 
         if(u instanceof Mechc mech) {
@@ -246,32 +246,54 @@ final class EvolveTracker {
 
         float z = u.type.flying ? Layer.flyingUnit + 1f : Layer.groundUnit + 1f;
 
-        shards(x, y, size, u.id * 7919L + 13L, count, 0.35f, 0.6f, 0.55f, 1f, z, u.rotation, Mathf.clamp(u.hitTime));
+        shards(x, y, size, u.id * 7919L + SALT, min, max, 1f, z, u.rotation, Mathf.clamp(u.hitTime));
     }
-    
-    private static void shards(float cx, float cy, float size, long seed, int count, float from, float to, float length, float grow, float z,
+
+    /**
+     * Draws a random cluster of crystal spikes on a body: random count (between min and max), random position,
+     * size and angle, all fixed by the seed so that they stay put from frame to frame. The colour comes from the same
+     * animated gradient as the xeno blocks.
+     */
+    private static void shards(float cx, float cy, float size, long seed, int min, int max, float grow, float z,
                                float rotation, float flash) {
         arc.math.Rand rand = EvolveTracker.rand;
         rand.setSeed(seed);
+        int count = Math.min(max, min + (int)(rand.nextFloat() * (max - min + 1)));
+        CrystGradient g = CrystGradient.fallback();
+
+        if(!g.enabled) g = null;
+        else g.begin(cx, cy, rotation, size);
+
         Draw.z(z);
         float half = size / 2f;
 
         for(int i = 0; i < count; i++) {
-            float a = 360f * (i + rand.nextFloat() * 0.8f) / count + rotation;
-            float dist = half * (from + rand.nextFloat() * (to - from));
-            float bx = cx + Angles.trnsx(a, dist), by = cy + Angles.trnsy(a, dist);
-            float ang = a + (rand.nextFloat() - 0.5f) * 50f;
-            float len = size * length * (0.55f + rand.nextFloat() * 0.6f);
-            float wid = len * (0.26f + rand.nextFloat() * 0.14f);
+            float pa = rand.nextFloat() * 360f + rotation;
+            float dist = half * 0.9f * Mathf.sqrt(rand.nextFloat());
+            float bx = cx + Angles.trnsx(pa, dist), by = cy + Angles.trnsy(pa, dist);
+            float ang = rand.nextFloat() * 360f + rotation;
+            float len = size * (0.15f + rand.nextFloat() * 0.55f);
+            float wid = len * (0.24f + rand.nextFloat() * 0.2f);
             float k = Mathf.clamp((grow - rand.nextFloat() * 0.4f) / 0.6f);
 
             if(k <= 0f) continue;
             float ck = arc.math.Interp.pow3Out.apply(k);
-            CrystSpawnFx.crystal(bx, by, ang, len * ck, wid * (0.6f + 0.4f * ck), LIGHT, DARK, 1f, flash);
+
+            if(g != null) {
+                CrystSpawnFx.crystal(bx, by, ang, len * ck, wid * (0.6f + 0.4f * ck), g, 1f, flash);
+            } else {
+                CrystSpawnFx.crystal(bx, by, ang, len * ck, wid * (0.6f + 0.4f * ck), FALLBACK_LIGHT, FALLBACK_DARK, 1f, flash);
+            }
         }
 
         Draw.reset();
     }
+
+    private static long randomSeed() {
+        return ((long)Mathf.random(Integer.MAX_VALUE) << 32) ^ Mathf.random(Integer.MAX_VALUE);
+    }
+
+    private static final Color FALLBACK_LIGHT = Color.valueOf("ecb3ff"), FALLBACK_DARK = Color.valueOf("ae16d2");
 
     private static final Vec2 offset = new Vec2(), frontOffset = new Vec2();
 
