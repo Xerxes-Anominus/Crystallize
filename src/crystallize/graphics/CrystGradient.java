@@ -37,7 +37,7 @@ public class CrystGradient {
     
     private transient Color[] palette;
     private transient Texture lut;
-    private transient float dx, dy, inv, shift, gshift;
+    private transient float dx, dy, inv, shift, gshift, rx, ry;
 
     public CrystGradient() {}
 
@@ -173,6 +173,18 @@ public class CrystGradient {
         shift = (float)(s - Math.floor(s));
         double g = s + (local ? 0.0 : (cx * (double)dx + cy * (double)dy) * inv);
         gshift = (float)(g - Math.floor(g));
+        rx = local ? cx : 0f;
+        ry = local ? cy : 0f;
+    }
+
+    /** Prepares {@link #colorAt} for one object: call it once, then sample as many points as needed. */
+    public void begin(float cx, float cy, float rotation, float defSize) {
+        setup(cx, cy, rotation, defSize);
+    }
+
+    /** Gradient colour at a world position, for the object given to the last {@link #begin} call. */
+    public Color colorAt(float px, float py, Color out) {
+        return at(((px - rx) * dx + (py - ry) * dy) * inv + shift, out);
     }
     
     public void draw(TextureRegion region, float x, float y, float rotation, float cx, float cy, float defSize) {

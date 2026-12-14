@@ -1,9 +1,11 @@
 package crystallize.graphics;
 
+import arc.Core;
 import arc.graphics.Color;
 import arc.graphics.g2d.Draw;
 import arc.graphics.g2d.Fill;
 import arc.graphics.g2d.Lines;
+import arc.graphics.g2d.TextureRegion;
 import arc.math.Angles;
 import arc.math.Interp;
 import arc.math.Mathf;
@@ -19,6 +21,7 @@ public final class CrystSpawnFx {
     public static final Color CRACK = Color.valueOf("1d0733");
     private static final Rand rand = new Rand();
     private static final float[] R = new float[12];
+    private static final float[] quad = new float[24];
 
     private CrystSpawnFx() {}
     
@@ -44,6 +47,54 @@ public final class CrystSpawnFx {
         Lines.line(
             x + Angles.trnsx(ang, -len * 0.3f), y + Angles.trnsy(ang, -len * 0.3f),
             x + Angles.trnsx(ang, len), y + Angles.trnsy(ang, len));
+    }
+
+    /** A crystal whose colour follows the animated gradient, like the body of a xeno block. */
+    public static void crystal(float x, float y, float ang, float len, float wid, CrystGradient g, float a, float flash) {
+        if(len <= 0.05f || wid <= 0.05f) return;
+        crystalTris(x, y, ang, len + 0.9f, wid + 0.7f, CRACK, CRACK, a * 0.9f);
+
+        float tx = x + Angles.trnsx(ang, len), ty = y + Angles.trnsy(ang, len);
+        float bx = x + Angles.trnsx(ang, -len * 0.3f), by = y + Angles.trnsy(ang, -len * 0.3f);
+        float lx = x + Angles.trnsx(ang + 90f, wid), ly = y + Angles.trnsy(ang + 90f, wid);
+        float rx = x + Angles.trnsx(ang - 90f, wid), ry = y + Angles.trnsy(ang - 90f, wid);
+
+        TextureRegion white = Core.atlas.white();
+        float u = (white.u + white.u2) * 0.5f, v = (white.v + white.v2) * 0.5f;
+        float mix = Draw.getMixColorPacked();
+
+        float tip = gradBits(g, tx, ty, 0.1f, 0f, a, flash);
+        float base = gradBits(g, bx, by, 0f, 0.1f, a, flash);
+        float left = gradBits(g, lx, ly, 0.2f, 0f, a, flash);
+        float right = gradBits(g, rx, ry, 0f, 0.22f, a, flash);
+
+        facet(white, u, v, mix, tx, ty, tip, lx, ly, left, bx, by, base);
+        facet(white, u, v, mix, tx, ty, tip, rx, ry, right, bx, by, base);
+
+        Draw.color(Color.white, a * 0.45f);
+        Lines.stroke(0.5f);
+        Lines.line(bx, by, tx, ty);
+    }
+
+    private static float gradBits(CrystGradient g, float px, float py, float lighten, float darken, float a, float flash) {
+        Color c = g.colorAt(px, py, Tmp.c1);
+
+        if(lighten > 0f) c.lerp(Color.white, lighten);
+        if(darken > 0f) c.lerp(CRACK, darken);
+        if(flash > 0f) c.lerp(Color.white, flash);
+        c.a = a;
+
+        return c.toFloatBits();
+    }
+
+    private static void facet(TextureRegion white, float u, float v, float mix,
+                              float x1, float y1, float c1, float x2, float y2, float c2, float x3, float y3, float c3) {
+        int o = 0;
+        quad[o++] = x1; quad[o++] = y1; quad[o++] = c1; quad[o++] = u; quad[o++] = v; quad[o++] = mix;
+        quad[o++] = x2; quad[o++] = y2; quad[o++] = c2; quad[o++] = u; quad[o++] = v; quad[o++] = mix;
+        quad[o++] = x3; quad[o++] = y3; quad[o++] = c3; quad[o++] = u; quad[o++] = v; quad[o++] = mix;
+        quad[o++] = x3; quad[o++] = y3; quad[o++] = c3; quad[o++] = u; quad[o++] = v; quad[o++] = mix;
+        Draw.vert(white.texture, quad, 0, 24);
     }
 
     private static void crystalTris(float x, float y, float ang, float len, float wid, Color left, Color right, float a) {
