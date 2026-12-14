@@ -223,10 +223,6 @@ final class EvolveTracker {
         Draw.reset();
     }
     
-    /**
-     * Spikes on a unit copy. They are laid out in the unit's own frame, so they follow its rotation, its walking
-     * sway (mechs) and its hit flash. Their number, size and angles are random for every copy.
-     */
     private static void unitShards(Unit u) {
         float size = Math.max(u.type.hitSize, 8f);
         int min = Math.max(2, Mathf.round(size / 6f));
@@ -249,11 +245,6 @@ final class EvolveTracker {
         shards(x, y, size, u.id * 7919L + SALT, min, max, 1f, z, u.rotation, Mathf.clamp(u.hitTime));
     }
 
-    /**
-     * Draws a random cluster of crystal spikes on a body: random count (between min and max), random position,
-     * size and angle, all fixed by the seed so that they stay put from frame to frame. The colour comes from the same
-     * animated gradient as the xeno blocks.
-     */
     private static void shards(float cx, float cy, float size, long seed, int min, int max, float grow, float z,
                                float rotation, float flash) {
         arc.math.Rand rand = EvolveTracker.rand;
@@ -290,7 +281,7 @@ final class EvolveTracker {
     }
 
     private static long randomSeed() {
-        return ((long)Mathf.random(Integer.MAX_VALUE) << 32) ^ Mathf.random(Integer.MAX_VALUE);
+        return Mathf.rand.nextLong();
     }
 
     private static final Color FALLBACK_LIGHT = Color.valueOf("ecb3ff"), FALLBACK_DARK = Color.valueOf("ae16d2");
