@@ -9,9 +9,7 @@ import arc.struct.Seq;
 import arc.util.Tmp;
 import crystallize.graphics.planet.GasGiantMesh;
 import crystallize.graphics.planet.RockMesh;
-import crystallize.graphics.planet.StarMesh;
 import crystallize.maps.VirelithPlanetGenerator;
-import crystallize.util.CrystLog;
 import mindustry.content.Blocks;
 import mindustry.game.Team;
 import mindustry.graphics.g3d.GenericMesh;
@@ -204,22 +202,9 @@ public final class CrystPlanets {
     }
     
     private static GenericMesh starMeshes(Planet star) {
-        try {
-            Color c0 = Color.valueOf("4a0058"), c1 = Color.valueOf("ff00ff"),
-                c2 = Color.valueOf("ff7fff"), c3 = Color.valueOf("fff0ff");
-
-            return new MultiMesh(
-                new StarMesh(star, StarMesh.Layer.SURFACE, 1f, c0, c1, c2, c3),
-                new StarMesh(star, StarMesh.Layer.CORONA, 2.6f, c0, c1, c2, c3),
-                new StarMesh(star, StarMesh.Layer.GLARE, 7f, c0, c1, c2, c3)
-            );
-
-        } catch(Throwable t) {
-            CrystLog.err("Unable to build the star shader mesh, using the plain sun.", t);
-
-            return new SunMesh(star, 5, 5, 0.3, 1.7, 1.2, 1, 1.1f,
-                Color.valueOf("ff00ff"), Color.valueOf("ff3fff"), Color.valueOf("ff7fff"), Color.valueOf("ffbfff"));
-        }
+        return new SunMesh(star, 5, 5, 0.3, 1.7, 1.2, 1, 1.3f,
+            Color.valueOf("ff00ff"), Color.valueOf("ff3fff"), Color.valueOf("ff7fff"),
+            Color.valueOf("ffbfff"), Color.valueOf("fff0ff"));
     }
     
     private static Planet createVirelith() {
